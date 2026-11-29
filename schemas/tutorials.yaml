@@ -1,0 +1,253 @@
+# tutorials — published walkthroughs as graph pages (Tutorial, TutorialStep).
+#
+# One of six packs in the `memory-coding` blueprint. A Tutorial is a
+# published walkthrough and its TutorialSteps are what the reader sees and
+# reads at each point: the page is generated from these entities, the
+# screenshots are taken by the script the Tutorial names in `capture_plan`,
+# and a check compares the two so a step cannot be reordered on the page
+# while the capture still films the old flow.
+#
+# The exporter and the page generator (scripts/tutorials-export.py) live in
+# emergent.memory.infra and read the graph, not this file.
+#
+# Install the bundle rather than this file alone:
+#
+#   memory blueprints install https://github.com/mkucharz/product-specs-blueprint
+#   memory blueprints install . --upgrade     # after editing any pack here
+#   memory blueprints validate .              # offline, no API calls
+#
+# Schemas are immutable: a change here is a new pack version (a new schema id on
+# install), and `--upgrade` replaces this pack's assigned types in place while
+# existing entities — keyed by TYPE NAME — survive untouched. Keep every
+# pre-existing property declared, or the new version stops declaring it.
+name: tutorials
+version: "1.0.13"
+description: >
+  Tutorials as a graph: one Tutorial (a published walkthrough) and its ordered
+  TutorialSteps (what the reader sees and reads at each point). The page is
+  generated from these entities; the screenshots are taken by the script the
+  Tutorial names in `capture_plan`, and a check compares the two so a step cannot
+  be reordered on the page while the capture still films the old flow.
+
+author: mkucharz
+license: MIT
+repositoryUrl: https://github.com/mkucharz/product-specs-blueprint
+
+objectTypeSchemas:
+  - name: Tutorial
+    label: Tutorial
+    ui:
+      icon: book-open
+      color: "#F59E0B"
+    description: >
+      One end-to-end walkthrough, published at a docs route. Names the
+      environment the pictures were verified against, so a screenshot carries
+      the version it is true for.
+    properties:
+      app_version:
+        title: App version
+        type: string
+        description: >
+          The product version the screens were verified against, as the app
+          reports it (e.g. `v0.95.0-67-ge01f69aaf`). A tutorial whose app_version
+          is behind the shipped version is a capture job, not a documentation
+          edit: re-run the plan and stamp the new version.
+      base_url:
+        title: Base URL
+        type: string
+        description: >
+          Origin the capture starts from, e.g. https://app.dev.memory… . Recorded
+          so a step's route reads in context; the plan carries its own `baseUrl`
+          and prefixes every `goto` value that is not already absolute with it.
+      capture_plan:
+        title: Capture plan
+        type: string
+        description: >
+          Path of the Playwright plan that takes this tutorial's pictures and/or
+          recording, e.g. `docs-astro/scripts/paths/install-a-blueprint.plan.json`
+          (a `ui-path-recorder` plan under product `origin/dev`'s `docs-astro/`).
+          The path is relative to the checkout `tutorials-export.py --captures` is
+          pointed at. The plan is maintained as a script, not as graph data: it
+          carries selectors, waits, clips, captions and capture settings, which
+          cannot be run or debugged from here. `--check --captures` compares the
+          figures the page shows with this plan's `shot` entries, in order, and
+          refuses a ratio, theme or locale the docs cannot publish. The plan must
+          name its tutorial (`tutorial`) and mark each picture with
+          `{"shot": {"id": ...}}`. A page with figures and no plan fails that
+          check, because its figures would have no producer. A plan that takes no
+          shots at all is a recording plan: the 4x figure ratio does not apply to
+          it, and it must belong to a tutorial that carries `video` — and,
+          conversely, a tutorial with `video` must link a plan, or nothing says
+          what a re-shoot has to reproduce.
+      epilogue:
+        title: Epilogue
+        type: string
+        widget: textarea
+        description: >
+          Markdown rendered after the last step — what to do next, troubleshooting
+          tables, links. Free-form because it is read, never executed; anything
+          the capture runner needs belongs in a step.
+      instance:
+        title: Instance
+        type: string
+        enum: [dev, staging, prod, self-hosted, railway, local]
+        description: >
+          Which deployment the pictures were taken on. `railway` and
+          `self-hosted` mean a throwaway install, not our own hosts.
+      locale:
+        title: Locale
+        type: string
+        description: >
+          BCP-47 tag the browser context is pinned to, e.g. `en-US`. This is the
+          guard against the defect that started this pack: Zitadel renders its
+          login UI in `Accept-Language` when the account carries no stored
+          preference, so an unpinned capture publishes the operator's locale.
+      preamble:
+        title: Preamble
+        type: string
+        widget: textarea
+        description: >
+          Markdown rendered after the prerequisites and before step 1 — the note
+          that qualifies the whole walkthrough, e.g. "no AI key is needed yet".
+      prerequisites:
+        title: Prerequisites
+        type: array
+        items:
+          type: string
+        description: What the reader needs before step 1, one sentence per entry.
+      slug:
+        title: Slug
+        type: string
+        description: >
+          Route segment and entity key, e.g. `deploy-to-railway`. Stable — the
+          screenshot job and the published URL both key on it.
+      status:
+        title: Status
+        type: string
+        enum: [draft, review, published, stale]
+        description: >
+          `stale` is the operator's label for "the app version moved past
+          app_version and the pictures need re-capturing". The generators still
+          emit the page; nothing compares app_version automatically, so setting
+          this is a deliberate act, not a report.
+      summary:
+        title: Summary
+        type: string
+        widget: textarea
+        description: The one paragraph under the title, before the prerequisites.
+      title:
+        title: Title
+        type: string
+        description: Page title, e.g. "Deploy Memory on Railway".
+      verified_at:
+        title: Verified at
+        type: string
+        description: ISO date the capture last ran green against this app_version.
+      video:
+        title: Walkthrough video
+        type: string
+        description: >
+          Path of the recording a reader can watch, from the published site root
+          and written without a leading slash (e.g.
+          `assets/tutorials/install-a-blueprint/walkthrough.webm`), so it resolves
+          as `docs-astro/public/<path>` in the repo — the tree the Astro site
+          serves at the host root. Rendered as an
+          HTML5 `<video>` above the written steps, and the written steps stay: the
+          page is what search and `llms.txt` index, and a video alone would leave
+          them with nothing. A tutorial with `video` must carry a `capture_plan`
+          that produces it. The runner writes a master `<tab>.webm` (usually
+          `01-main.webm`) and its `.vtt` into its own captures tree, and no
+          poster: publishing encodes and copies them into
+          `docs-astro/public/assets/tutorials/<slug>/` as `walkthrough.webm`,
+          `walkthrough.vtt` and a poster extracted from a frame, so all three
+          published paths share a directory and a re-shoot replaces that
+          directory whole. `--check --captures` refuses a `video`, `video_poster`
+          or `video_captions` that the checkout does not contain, and a recording
+          with no `capture_plan` at all.
+      video_captions:
+        title: Video captions
+        type: string
+        description: >
+          Path of the WebVTT track beside the recording, from the same root and
+          without a leading slash (e.g.
+          `assets/tutorials/install-a-blueprint/walkthrough.vtt`). Optional — a
+          recording with no captions renders no `<track>` — but a recording made
+          by `ui-path-recorder` always has one, because every narrated step writes
+          its own subtitle, and the subtitles are what keep the video searchable
+          and translatable. The runner writes it beside the master as
+          `<tab>.vtt` (`video/01-main.vtt`); publishing renames it, and the cues
+          still land because the encode keeps the timeline. Must be a `.vtt` in
+          `video`'s directory.
+      video_poster:
+        title: Video poster
+        type: string
+        description: >
+          Path of the still shown before the video plays, from the same root and
+          without a leading slash (e.g.
+          `assets/tutorials/install-a-blueprint/poster.webp`). Optional; a poster is
+          what makes the page weigh nothing until the reader presses play, so it is
+          expected whenever `video` is set. The runner writes none — the player in
+          its review sheet uses the first frame — so the poster is extracted from
+          the published recording: a frame that carries the video's point, caption
+          pill included, at 1280x720 and saved as WebP. Must live in `video`'s
+          directory.
+
+  - name: TutorialStep
+    label: Tutorial step
+    ui:
+      icon: list
+      color: "#F59E0B"
+    description: >
+      One numbered step. Carries the prose the reader reads and the figures they
+      see: a figure is a Markdown image inside `prose`, so what the page shows and
+      what the capture plan must take are stated in one place.
+    properties:
+      note:
+        title: Note
+        type: string
+        widget: textarea
+        description: >
+          An admonition shown after the prose — the thing that is true but is
+          not a numbered action, e.g. "you can skip 2FA for the first login".
+          Carried as `!!! note "Title"`, a blank line, then the body indented
+          by four spaces — the one syntax the page generator reads, and what it
+          turns into the site's `<Aside>`. A blockquote looks equivalent and
+          publishes as a plain quote.
+      order:
+        title: Order
+        type: integer
+        description: 1-based position in the walkthrough. Gaps are an error, not a hint.
+      prose:
+        title: Prose
+        type: string
+        widget: textarea
+        description: >
+          Markdown the page renders verbatim under the step title. Keep it
+          imperative — what the reader does now, and what they should see. A
+          figure is written as `![alt](../assets/tutorials/<tutorial>/<shot>.webp)`
+          (relative to the page, which publishes at `/tutorials/<slug>/`);
+          the image file's stem is the `shot` id its capture plan must produce,
+          and its alt text is the requirement a re-capture is audited against, so
+          leave it empty only if the figure says nothing.
+      route:
+        title: Route
+        type: string
+        description: >
+          App-relative path the step happens on, e.g. `/auth/login`. Recorded so a
+          step is self-describing when read in the graph, and rendered nowhere —
+          the navigation itself is in the capture plan, which is where it runs.
+      step_id:
+        title: Step id
+        type: string
+        description: Stable id, e.g. `railway.signin-admin`. Entity key.
+      title:
+        title: Title
+        type: string
+        description: Step heading, e.g. "Sign in with the first admin account".
+
+relationshipTypeSchemas:
+  - name: tutorial_has_step
+    label: Tutorial has step
+    description: A tutorial contains an ordered step.
+    sourceType: Tutorial
+    targetType: TutorialStep
