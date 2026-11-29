@@ -1,0 +1,189 @@
+# product-wiki — the product wiki as graph pages (WikiPage).
+#
+# One of six packs in the `memory-coding` blueprint. A WikiPage is a general
+# page, not a per-area type: the root page carries the overview prose, section
+# pages build the hierarchy, and every page links out to the objects it talks
+# about (patterns, rules, flows, screens, capabilities, changes, tutorials, UI
+# patterns) instead of copying them. The wiki is a navigational hub — the
+# canonical text stays in the object it links to, so a page cannot drift from
+# the graph it describes.
+#
+# Install the bundle rather than this file alone:
+#
+#   memory blueprints install https://github.com/mkucharz/product-specs-blueprint
+#   memory blueprints install . --upgrade     # after editing any pack here
+#   memory blueprints validate .              # offline, no API calls
+#
+# Schemas are immutable: a change here is a new pack version (a new schema id on
+# install), and `--upgrade` replaces this pack's assigned types in place while
+# existing entities — keyed by TYPE NAME — survive untouched. Keep every
+# pre-existing property declared, or the new version stops declaring it.
+#
+# Reading surface, no product change needed: an object of this type renders at
+# `/objects/<id>/wiki`, which the object browser already links to. The lead
+# paragraph comes from `summary`; the body comes from the property the schema
+# declares `format: markdown` (this pack declares `body`); relationship sections
+# come from the `ui.view` block below, in declaration order.
+#
+# Two rendering facts shape this schema:
+#
+#   - Relationship rows sort by the neighbour's display name, so page order is
+#     name order. Pages carry plain names ("Architecture", not "02 · Architecture")
+#     and the reading order lives in the root page's prose, because a number in a
+#     name has to be renumbered on every insertion.
+#   - Every declared property except the lead and body appears in the page's
+#     key-facts table, so the property list is deliberately four entries long.
+name: product-wiki
+version: "0.1.1"
+description: >
+  A browsable product wiki that lives in the graph rather than in a repository. One general WikiPage type: the root page carries the overview, section pages build the hierarchy, and every page links to the objects it describes — DevPattern and DevRule, Flow and Context, App, Capability and Change, Tutorial, UIPattern. Pages are read at the object wikis surface the browser already opens, so the wiki is navigation over the catalogue rather than a second copy of it.
+author: mkucharz
+license: MIT
+repositoryUrl: https://github.com/mkucharz/product-specs-blueprint
+objectTypeSchemas:
+  - name: WikiPage
+    label: Wiki page
+    ui:
+      icon: map
+      color: "#14B8A6"
+      view:
+        inline: [verified_at]
+        sections:
+          # The hierarchy: this page's child pages, then the page it belongs to.
+          # A root page simply has no "Part of" rows, and an empty section stays
+          # hidden, so one view serves the root and every leaf.
+          - title: Pages
+            relation: wiki_contains
+            dir: out
+            limit: 50
+          - title: Part of
+            relation: wiki_contains
+            dir: in
+            limit: 1
+          # The link families, one section each. A section is a reading
+          # affordance, so the grouping is by what the reader is looking for,
+          # not by the relationship type's name.
+          - title: Surfaces
+            relation: wiki_links_app
+            dir: out
+            limit: 6
+          - title: Patterns
+            relation: wiki_links_pattern
+            dir: out
+            limit: 50
+          - title: Rules
+            relation: wiki_links_rule
+            dir: out
+            limit: 50
+          - title: Flows
+            relation: wiki_links_flow
+            dir: out
+            limit: 50
+          - title: Screens
+            relation: wiki_links_context
+            dir: out
+            limit: 50
+          # One section for the whole spec model: a page that describes how
+          # specs work cites both the capability it belongs to and the change
+          # that produced it, and splitting those two rows across two headings
+          # would make a two-row page look like a contents page.
+          - title: Specifications
+            relation: [wiki_links_capability, wiki_links_change]
+            dir: out
+            limit: 20
+          - title: Tutorials
+            relation: wiki_links_tutorial
+            dir: out
+            limit: 20
+          - title: UI patterns
+            relation: wiki_links_ui_pattern
+            dir: out
+            limit: 50
+            # No "Referenced by" section on purpose: nothing declares an edge into
+            # a WikiPage except wiki_contains (already "Part of"), so an incoming
+            # section could never fill. The reverse question — "where is this
+            # pattern described?" — is answered on the pattern's own page, where
+            # the wiki_links_* edge shows up as its own relationship group.
+    description: >
+      One page of the product wiki. A page is read, not filled in: it carries a summary and a markdown body, and its navigation is a set of relationships to the objects it describes. Section pages hold the hierarchy (wiki_contains); every other relationship points at a real catalogue object, so the wiki says where to read something instead of restating it.
+    properties:
+      summary:
+        title: Summary
+        type: string
+        widget: textarea
+        description: >
+          One paragraph saying what this page is for. It is the page's lead, and it is also the excerpt shown on the index row of whichever page lists this one, so write it as a standalone sentence rather than as an introduction to the body.
+      body:
+        title: Body
+        type: string
+        format: markdown
+        widget: textarea
+        description: >
+          The page itself, in CommonMark/GFM. This is the property the schema declares as the document body, so it wins over the conventional key vocabulary (`content`, `notes`). Keep it as navigation and context — if a fact belongs to a pattern, flow or capability, link the object instead of copying its text, which would go stale here.
+      verified_at:
+        title: Verified at
+        type: date
+        description: >
+          The day a person last checked this page against the code and graph it describes. A wiki rots silently; a date makes the rot visible.
+      verified_sha:
+        title: Verified SHA
+        type: string
+        description: >
+          The product commit the page was last checked at, so "verified at" has a referent after the repository moves on.
+relationshipTypeSchemas:
+  # The hierarchy. WikiPage -> WikiPage and nothing else, so the "Pages" and
+  # "Part of" sections can each read one direction of the same edge.
+  - name: wiki_contains
+    label: Contains page
+    description: A wiki page lists another page as a child (the index lists the section pages).
+    sourceType: WikiPage
+    targetType: WikiPage
+  # The link families. One relationship per target type, because a section is
+  # matched by relationship type: a single generic "links" edge could only ever
+  # render one undifferentiated group, and the rail's per-type counts would all
+  # read the same.
+  - name: wiki_links_app
+    label: Links app
+    description: A wiki page describes an app surface (iOS, web UI, CLI, Mac connector).
+    sourceType: WikiPage
+    targetType: App
+  - name: wiki_links_pattern
+    label: Links pattern
+    description: A wiki page explains a server-side pattern.
+    sourceType: WikiPage
+    targetType: DevPattern
+  - name: wiki_links_rule
+    label: Links rule
+    description: A wiki page cites a cross-cutting rule that governs the code it describes.
+    sourceType: WikiPage
+    targetType: DevRule
+  - name: wiki_links_flow
+    label: Links flow
+    description: A wiki page walks through a product flow.
+    sourceType: WikiPage
+    targetType: Flow
+  - name: wiki_links_context
+    label: Links screen
+    description: A wiki page points at a screen (a Context) defined once in the app-flow catalogue.
+    sourceType: WikiPage
+    targetType: Context
+  - name: wiki_links_capability
+    label: Links capability
+    description: A wiki page covers a capability the product accumulates requirements under.
+    sourceType: WikiPage
+    targetType: Capability
+  - name: wiki_links_change
+    label: Links change
+    description: A wiki page cites the change that introduced what it describes.
+    sourceType: WikiPage
+    targetType: Change
+  - name: wiki_links_tutorial
+    label: Links tutorial
+    description: A wiki page points at a tutorial that walks a reader through the area.
+    sourceType: WikiPage
+    targetType: Tutorial
+  - name: wiki_links_ui_pattern
+    label: Links UI pattern
+    description: A wiki page explains a UI affordance recipe.
+    sourceType: WikiPage
+    targetType: UIPattern

@@ -1,0 +1,261 @@
+# dev-patterns — the server-side pattern catalogue (DevPattern, DevRule).
+#
+# One of six packs in the `memory-coding` blueprint. Sibling of
+# ui-patterns: that pack covers the web UI, this one covers everything
+# an agent writes behind it — Go domains, stores and handlers, SQL and
+# migrations, and the tests that hold them. Graph-first: each pattern
+# carries the instruction, a recipe skeleton, the contract the code must
+# satisfy, the command that verifies it and source anchors checked at a
+# product commit.
+#
+# The exporter that snapshots this catalogue and verifies its anchors
+# (scripts/dev-patterns-export.py) lives in emergent.memory.infra and
+# reads the graph, not this file.
+#
+# Install the bundle rather than this file alone:
+#
+#   memory blueprints install https://github.com/mkucharz/product-specs-blueprint
+#   memory blueprints install . --upgrade     # after editing any pack here
+#   memory blueprints validate .              # offline, no API calls
+#
+# Schemas are immutable: a change here is a new pack version (a new schema id on
+# install), and `--upgrade` replaces this pack's assigned types in place while
+# existing entities — keyed by TYPE NAME — survive untouched. Keep every
+# pre-existing property declared, or the new version stops declaring it.
+name: dev-patterns
+version: "1.1.0"
+description: >
+  The server-side pattern catalogue as a graph: recipes (DevPattern) for Go
+  domains, stores, handlers and routes, for SQL, schema work and migrations, and
+  for the tests that prove them, plus the cross-cutting constraints (DevRule)
+  that govern the code. Graph-first — each pattern carries the instruction, a
+  recipe skeleton, the contract the code must satisfy, the command that verifies
+  it, and source anchors verified at a product commit. UI and htmx recipes stay
+  in `ui-patterns`.
+
+author: mkucharz
+license: MIT
+repositoryUrl: https://github.com/mkucharz/product-specs-blueprint
+
+objectTypeSchemas:
+  - name: DevPattern
+    label: Dev Pattern
+    ui:
+      icon: code
+      color: "#0EA5E9"
+    description: >
+      A named, reusable server-side affinity — a way to add an endpoint, a store
+      method, a migration, a query, a background job or a test. Carries a
+      ready-to-paste instruction, a skeleton, the contract the code must satisfy
+      and the command that verifies it. A pattern composes the existing packages;
+      it never re-declares their internals.
+    properties:
+      avoid_when:
+        title: Avoid when
+        type: string
+        widget: textarea
+        description: When to pick a different pattern instead.
+      contract:
+        title: Contract
+        type: array
+        items:
+          type: string
+        description: >
+          What the resulting code must satisfy, one testable statement per entry.
+          E.g. "the handler returns apperror.NotFound, never a bare error".
+      domain:
+        title: Domain
+        type: string
+        enum: [go, sql, migration, test, ops]
+        description: >
+          Which area the pattern belongs to. `test` covers suites and fixtures,
+          `ops` covers deployable or CI-facing tooling rather than request code.
+      instruction:
+        title: Instruction
+        type: string
+        widget: textarea
+        description: Imperative guidance an agent follows verbatim, in the graph's voice.
+      layer:
+        title: Layer
+        type: string
+        enum: [route, handler, service, store, entity, query, schema, migration, job, test, tooling]
+        description: Where in the stack the pattern lands; picks the catalog section.
+      name:
+        title: Name
+        type: string
+        description: Human-readable name. E.g. Project-scoped route chain
+      pattern_id:
+        title: Pattern id
+        type: string
+        description: Stable id. E.g. go.route-chain
+      recipe:
+        title: Recipe
+        type: string
+        widget: textarea
+        description: >
+          A skeleton, not a full file: the imports and the two or three lines
+          that carry the pattern's decision, plus a comment naming what the
+          caller fills in.
+      recipe_status:
+        title: Recipe status
+        type: string
+        enum: [documented, inventory-only]
+        description: >
+          documented | inventory-only — inventory-only means the code exists and
+          is described but no canonical skeleton has been written yet.
+      source_paths:
+        title: Source anchors
+        type: array
+        items:
+          type: string
+        description: >
+          `path`, `path:line` or `path:line symbol` in the product repo, checked
+          at verified_sha. The symbol form is required for a declaration and must
+          sit within ±3 lines.
+      stack:
+        title: Stack
+        type: array
+        items:
+          type: string
+        description: Technologies the recipe names. E.g. echo, bun, pgx, goose
+      status:
+        title: Status
+        type: string
+        enum: [active, deprecated]
+        description: active while the product still behaves this way.
+      verified_at:
+        title: Verified at
+        type: string
+        description: ISO date the anchors were last checked.
+      verified_sha:
+        title: Verified sha
+        type: string
+        description: Product commit the anchors were verified at.
+      verify:
+        title: Verify
+        type: array
+        items:
+          type: string
+        description: >
+          The command or gate that proves the pattern was followed, one per entry
+          — a preflight script, a test invocation, a CI job. Prefer an existing
+          gate over advice.
+      when_to_use:
+        title: When to use
+        type: string
+        widget: textarea
+        description: The situation that calls for this pattern.
+
+  - name: DevRule
+    label: Dev Rule
+    ui:
+      icon: shield-check
+      color: "#F97316"
+    description: >
+      A cross-cutting server-side constraint that applies across patterns — error
+      shape, schema qualification, migration immutability, authority tiering,
+      secrets, test isolation. Patterns link to the rules that govern them; a rule
+      is never duplicated into a pattern.
+    properties:
+      applies_to:
+        title: Applies to
+        type: array
+        items:
+          type: string
+        description: pattern_ids, domains or 'all' the rule governs.
+      category:
+        title: Category
+        type: string
+        enum:
+          - structure
+          - errors
+          - auth
+          - data
+          - migrations
+          - testing
+          - security
+          - performance
+          - tooling
+        description: The family of constraint the rule belongs to.
+      description:
+        title: Description
+        type: string
+        widget: textarea
+        description: What the rule constrains, in one paragraph.
+      domain:
+        title: Domain
+        type: string
+        enum: [go, sql, migration, test, ops, all]
+        description: Which area the rule belongs to; `all` for one that spans them.
+      enforced_by:
+        title: Enforced by
+        type: array
+        items:
+          type: string
+        description: >
+          The instrument that makes the rule checkable rather than advisory — a
+          gate, a CI job, a lint, a test naming convention. E.g.
+          "gate: scripts/preflight/migration-immutability.sh in the required ci job".
+      name:
+        title: Name
+        type: string
+        description: Human-readable name. E.g. Migrations are immutable once merged
+      rationale:
+        title: Rationale
+        type: string
+        widget: textarea
+        description: Why the rule exists — the failure it prevents.
+      rule_id:
+        title: Rule id
+        type: string
+        description: Stable id. E.g. go.error-envelope
+      source_kind:
+        title: Source kind
+        type: string
+        enum: [code, guide, openspec, mirror-doc]
+        description: >
+          What kind of authority source_path names — code (a product anchor),
+          guide (a maintained doc in this repo), openspec (a capability spec) or
+          mirror-doc (a hand-maintained product doc).
+      source_path:
+        title: Source path
+        type: string
+        description: Doc/section or code anchor defining the rule.
+      source_paths:
+        title: Source anchors
+        type: array
+        items:
+          type: string
+        description: >
+          Machine-checkable anchors, checked like a pattern's. `source_path`
+          (singular) is prose and is never parsed.
+      statement:
+        title: Statement
+        type: string
+        widget: textarea
+        description: The rule, in one sentence.
+      status:
+        title: Status
+        type: string
+        enum: [active, superseded]
+        description: active while the rule holds.
+      strength:
+        title: Strength
+        type: string
+        enum: [MUST, SHOULD, MAY]
+        description: RFC-2119 strength. A MUST without an enforced_by is a review-only rule.
+      verified_at:
+        title: Verified at
+        type: string
+        description: ISO date the anchors were last checked.
+      verified_sha:
+        title: Verified sha
+        type: string
+        description: Product commit the anchors were verified at.
+
+relationshipTypeSchemas:
+  - name: dev_pattern_governed_by
+    label: Pattern governed by rule
+    description: A pattern is constrained by a cross-cutting server-side rule.
+    sourceType: DevPattern
+    targetType: DevRule
