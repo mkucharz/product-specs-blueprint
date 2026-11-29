@@ -1,6 +1,6 @@
 # dev-patterns — the server-side pattern catalogue (DevPattern, DevRule).
 #
-# One of five packs in the `memory-coding` blueprint. Sibling of
+# One of six packs in the `memory-coding` blueprint. Sibling of
 # ui-patterns: that pack covers the web UI, this one covers everything
 # an agent writes behind it — Go domains, stores and handlers, SQL and
 # migrations, and the tests that hold them. Graph-first: each pattern

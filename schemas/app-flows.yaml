@@ -1,7 +1,7 @@
 # app-flows — screens and flows for the Memory apps (App, Domain, Actor,
 # Context, Action, Flow, FlowStep, ContextRequirement, ContextComment).
 #
-# One of five packs in the `memory-coding` blueprint. A Context is a screen
+# One of six packs in the `memory-coding` blueprint. A Context is a screen
 # defined once; a Flow is a linear path through Contexts; ContextComment and
 # ContextRequirement are the mockup review loop. The seeded corpus that
 # populates this pack is generated (and drift-gated) by `cmd/ios-flows` in

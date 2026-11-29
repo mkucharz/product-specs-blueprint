@@ -11,4 +11,3 @@ description: >
   browsable wiki that links those catalogues together instead of restating them).
   One install gets a project the whole vocabulary; each pack keeps its own name
   and version so an upgrade replaces its types in place.
-repositoryUrl: https://github.com/mkucharz/product-specs-blueprint

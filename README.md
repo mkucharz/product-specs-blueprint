@@ -22,7 +22,8 @@ Install the **bundle**, not an individual `schemas/*.yaml`. The packs are
 designed to coexist and their relationship types cross between them — a wiki
 page links a pattern, a flow and a capability; a flow steps through screens. The
 offline validator resolves a relationship endpoint against every pack in the
-bundle, so a pack installed on its own loses those edges.
+bundle, so a pack installed on its own fails validation on the edges whose
+other end it does not declare (`product-wiki` alone: 9 such errors).
 
 One permission note: the `product-specs` skill is installed at **global** scope
 in the projects that use it, and a project-scoped API token cannot modify a
@@ -32,8 +33,10 @@ global skill. With such a token the packs all apply and the run ends on
 error    skill "product-specs": update skill: [403] forbidden: Access denied
 ```
 
-— one reported error, no pack affected. Use a user-scoped token (or the app's
-Blueprints page) when the skill itself needs updating.
+— one reported error, no pack affected. The skill is global because it is shared
+with sessions that never touch this bundle, so updating it needs a token that
+can write global scope (`superadmin_full`); a project token, or the app's
+Blueprints page, is enough for everything else.
 
 ---
 

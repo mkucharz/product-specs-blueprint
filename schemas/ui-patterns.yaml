@@ -1,7 +1,7 @@
 # ui-patterns — the UI affordance catalogue (UIPattern, UIComponent,
 # UIVariant, UIRule).
 #
-# One of five packs in the `memory-coding` blueprint. The named UI
+# One of six packs in the `memory-coding` blueprint. The named UI
 # recipes an agent needs to build an interface the way the codebase
 # already does, the component inventory those recipes use, the variant
 # axes that bound their colours/sizes/fills, and the cross-cutting rules

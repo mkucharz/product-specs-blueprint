@@ -1,6 +1,6 @@
 # product-specs — capabilities, requirements, scenarios, changes, releases.
 #
-# One of five packs in the `memory-coding` blueprint. Models an
+# One of six packs in the `memory-coding` blueprint. Models an
 # OpenSpec-style spec workflow: capabilities accumulate requirements,
 # requirements carry WHEN/THEN scenarios, changes propose and deliver
 # them, releases anchor delivery, and test suites verify independently
@@ -47,6 +47,7 @@ objectTypeSchemas:
       description:
         title: Description
         type: string
+        format: markdown
         widget: textarea
         description: Free-form notes about the capability beyond its purpose statement.
       name:
@@ -56,6 +57,7 @@ objectTypeSchemas:
       purpose:
         title: Purpose
         type: string
+        format: markdown
         widget: textarea
         description: One-paragraph statement of what the capability provides.
       status:
@@ -78,11 +80,13 @@ objectTypeSchemas:
       description:
         title: Description
         type: string
+        format: markdown
         widget: textarea
         description: Free-form notes about the requirement.
       migration:
         title: Migration guidance
         type: string
+        format: markdown
         widget: textarea
         description: Migration guidance for consumers (only when origin is removed).
       origin:
@@ -93,6 +97,7 @@ objectTypeSchemas:
       reason:
         title: Removal reason
         type: string
+        format: markdown
         widget: textarea
         description: Why the requirement is removed (only when origin is removed).
       status:
@@ -108,6 +113,7 @@ objectTypeSchemas:
       text:
         title: Requirement text
         type: string
+        format: markdown
         widget: textarea
         description: The requirement statement, including its normative keyword (SHALL/SHOULD/MAY).
 
@@ -123,6 +129,7 @@ objectTypeSchemas:
       description:
         title: Description
         type: string
+        format: markdown
         widget: textarea
         description: Free-form notes about the scenario.
       then:
@@ -163,6 +170,7 @@ objectTypeSchemas:
       description:
         title: Description
         type: string
+        format: markdown
         widget: textarea
         description: One-paragraph summary of what the change does and why.
       name:
@@ -191,11 +199,13 @@ objectTypeSchemas:
       body:
         title: Body
         type: string
+        format: markdown
         widget: textarea
         description: Full markdown content of the artifact.
       description:
         title: Description
         type: string
+        format: markdown
         widget: textarea
         description: One-line summary of what the artifact covers.
       kind:
@@ -218,6 +228,7 @@ objectTypeSchemas:
       description:
         title: Description
         type: string
+        format: markdown
         widget: textarea
         description: Free-form notes about the group.
       ordinal:
@@ -239,6 +250,7 @@ objectTypeSchemas:
       description:
         title: Description
         type: string
+        format: markdown
         widget: textarea
         description: Free-form notes about the task.
       done:
@@ -252,6 +264,7 @@ objectTypeSchemas:
       text:
         title: Text
         type: string
+        format: markdown
         widget: textarea
         description: Task description.
 
@@ -272,6 +285,7 @@ objectTypeSchemas:
       description:
         title: Description
         type: string
+        format: markdown
         widget: textarea
         description: One-paragraph summary of the release.
       name:
@@ -281,6 +295,7 @@ objectTypeSchemas:
       notes:
         title: Notes
         type: string
+        format: markdown
         widget: textarea
         description: Release notes.
       released_at:
@@ -305,6 +320,7 @@ objectTypeSchemas:
       description:
         title: Description
         type: string
+        format: markdown
         widget: textarea
         description: What the suite covers and how to run it.
       name:

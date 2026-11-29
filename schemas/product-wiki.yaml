@@ -1,6 +1,6 @@
 # product-wiki — the product wiki as graph pages (WikiPage).
 #
-# One of five packs in the `memory-coding` blueprint. A WikiPage is a general
+# One of six packs in the `memory-coding` blueprint. A WikiPage is a general
 # page, not a per-area type: the root page carries the overview prose, section
 # pages build the hierarchy, and every page links out to the objects it talks
 # about (patterns, rules, flows, screens, capabilities, changes, tutorials, UI
