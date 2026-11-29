@@ -1,11 +1,16 @@
-# app-flows — screens and flows for the Memory apps (App, Domain, Actor,
-# Context, Action, Flow, FlowStep, ContextRequirement, ContextComment).
+# app-flows — screens and flow steps for the Memory apps (App, Domain, Actor,
+# Context, Action, FlowStep, ContextRequirement, ContextComment).
 #
 # One of six packs in the `memory-coding` blueprint. A Context is a screen
-# defined once; a Flow is a linear path through Contexts; ContextComment and
+# defined once; a FlowStep is one beat through a Context; ContextComment and
 # ContextRequirement are the mockup review loop. The seeded corpus that
 # populates this pack is generated (and drift-gated) by `cmd/ios-flows` in
 # emergent.memory.infra, which is why this file carries the schema only.
+#
+# The narrative type a FlowStep belongs to — Flow — is declared by the
+# product-specs pack, because that one type also carries an OpenSpec acceptance
+# scenario. This pack declares the edges that point at it (step_of, has_member)
+# and the screen vocabulary that gives a journey its steps.
 #
 # Install the bundle rather than this file alone:
 #
@@ -18,21 +23,22 @@
 # existing entities — keyed by TYPE NAME — survive untouched. Keep every
 # pre-existing property declared, or the new version stops declaring it.
 name: app-flows
-version: "0.4.0"
+version: "0.5.0"
 description: >
-  The screen-and-flow layer of the Memory apps, as a Memory schema. Nine
-  object types: App, Domain, Actor, Context, Action, Flow, FlowStep,
-  ContextComment, ContextRequirement. The last two are the review loop: a
-  comment captured on a screen, and the requirement an agent extracts from it.
+  The screen layer of the Memory apps, as a Memory schema. Eight object types:
+  App, Domain, Actor, Context, Action, FlowStep, ContextComment,
+  ContextRequirement. App, Domain, Actor, Context and Action describe the
+  surface; a FlowStep is one beat through a screen; the last two are the review
+  loop — a comment captured on a screen, and the requirement an agent extracts
+  from it.
 
   Forked from `code-memory-blueprint` v1.12.0 (`schemas/code-structure.yaml`)
   so the vocabulary is the one already used by the `flow` and `codebase` CLIs
-  rather than a new one. Three deltas: `Scenario` -> `Flow` and
-  `ScenarioStep` -> `FlowStep`, because this project already registers
-  product-specs' `Scenario` (an acceptance scenario) and merging the two would
-  merge an array `when`/`then` with a string one; the backend half of the pack
+  rather than a new one. Two deltas since: the backend half of the pack
   (services, endpoints, SQL, source files) is dropped because this pack maps
-  screens, not code; and `App`, `Context` and `FlowStep` gain one property each.
+  screens, not code; and `Flow` moved to product-specs when that pack's
+  `Scenario` was retired in favour of one narrative type, leaving this pack the
+  edges that point at it and the screen vocabulary that gives it steps.
 
   A Context is a screen, defined once. A Flow is a linear path through Contexts:
   each FlowStep pins one Context (and one of its states) and one Action. Flows
@@ -224,88 +230,6 @@ objectTypeSchemas:
       icon: "zap"
       color: "#D97706"
 
-  - name: Flow
-    label: Flow
-    description: >
-      One linear path through the product, expressed as given/when/then. This is
-      the `flow` / `codebase` vocabulary's Scenario, renamed because this project
-      already registers product-specs' Scenario (an OpenSpec acceptance example),
-      and the two would merge an array when/then with a string one.
-
-      A Flow tells the full story of what a user does and what the system does
-      in response. It is the top-level narrative; FlowSteps are the individual
-      beats of that narrative. A Flow is always linear: a branch is a second
-      Flow joined to the first with variant_of, never a conditional inside one.
-
-      How to build a Flow:
-        1. Identify the Actor — the user role performing the flow (e.g. Owner, Admin).
-        2. Write the given/when/then — the precondition, trigger, and expected outcome.
-        3. Break the flow into FlowSteps — one step per meaningful screen transition
-           or user action. Each step has an order, occurs in a Context, and
-           performs an Action.
-        4. For each step, the Context names the screen the user is on and the
-           state that screen is drawn in.
-        5. The Action the step performs describes what the user does (click, submit,
-           navigate). Actions have a type (navigation, mutation, toggle, external)
-           and a display_label matching the UI text. Actions navigate_to the next
-           Context, forming the transition chain that defines the flow.
-
-      Relationships:
-        - executed_by → Actor (who performs this flow)
-        - has_step → FlowStep (ordered steps, one per transition)
-        - belongs_to_app → App (the app whose screens it runs through)
-
-      Example — "Send the first message":
-        given: "the owner has an agent selected"
-        when: "the owner types a message and taps send"
-        then: "the message appears in the thread and the agent starts a run"
-        Steps: Chats List → Chat Room (empty) → Chat Room (streaming)
-    properties:
-      title:
-        type: string
-        description: "Human-readable title. E.g. Send the first message, Pick an agent"
-      given:
-        type: string
-        description: "Precondition state before the flow begins. E.g. the owner has an agent selected"
-      when:
-        type: string
-        description: "The triggering action or intent. E.g. the owner types a message and taps send"
-      then:
-        type: string
-        description: "The primary expected outcome. E.g. the message appears in the thread and a run starts"
-      and_also:
-        type: array
-        title: And also
-        items:
-          type: string
-        description: "Additional outcomes or side effects. E.g. [the chat moves to the top of the list, the agent row shows Working]"
-      description:
-        type: string
-      planning_status:
-        type: string
-        title: Planning status
-        description: "Planning workflow state. One of: idle, in_progress, done. Set by the lane that plans the flow."
-      planning_started_at:
-        type: string
-        title: Planning started
-        description: "ISO 8601 timestamp set when the flow's planning started."
-      planning_finished_at:
-        type: string
-        title: Planning finished
-        description: "ISO 8601 timestamp set when the flow's planning finished."
-      planning_assigned_to:
-        type: string
-        title: Planning assignee
-        description: "Identifier of the lane that claimed this flow."
-    labels:
-      - "scenario"
-      - "journey"
-      - "path"
-      - "story"
-    ui:
-      icon: "git-branch"
-      color: "#DB2777"
-
   - name: FlowStep
     label: Flow Step
     description: >
@@ -451,23 +375,9 @@ relationshipTypeSchemas:
 
   - name: belongs_to
     label: Belongs To
-    description: A flow belongs to its domain
-    sourceType: Flow
-    targetType: Domain
-    inverseType: has_member
-
-  - name: belongs_to
-    label: Belongs To
     description: A screen belongs to its domain — the functional area, which spans apps
     sourceType: Context
     targetType: Domain
-    inverseType: has_member
-
-  - name: belongs_to_app
-    label: Belongs To App
-    description: A flow belongs to the app whose screens it runs through
-    sourceType: Flow
-    targetType: App
     inverseType: has_member
 
   - name: belongs_to_app
@@ -487,12 +397,6 @@ relationshipTypeSchemas:
     targetType: Flow
     inverseType: belongs_to
 
-  - name: executed_by
-    label: Executed By
-    description: A flow is executed by an actor
-    sourceType: Flow
-    targetType: Actor
-
   - name: step_of
     label: Step Of
     description: >
@@ -501,19 +405,6 @@ relationshipTypeSchemas:
     sourceType: FlowStep
     targetType: Flow
     inverseType: has_step
-
-  - name: has_step
-    label: Has Step
-    description: A flow directly owns an ordered step
-    sourceType: Flow
-    targetType: FlowStep
-    inverseType: step_of
-
-  - name: variant_of
-    label: Variant Of
-    description: A flow is an alternative path of another flow
-    sourceType: Flow
-    targetType: Flow
 
   - name: hosts_step
     label: Hosts Step
