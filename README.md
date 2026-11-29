@@ -44,10 +44,10 @@ Blueprints page, is enough for everything else.
 
 | Pack | Version | Types | Answers |
 |---|---|---|---|
-| [`product-specs`](schemas/product-specs.yaml) | 0.3.0 | `Capability`, `Requirement`, `Scenario`, `Change`, `Artifact`, `TaskGroup`, `Task`, `Release`, `TestSuite` | what the product must do — and did it ship, and is it verified |
+| [`product-specs`](schemas/product-specs.yaml) | 0.4.0 | `Capability`, `Requirement`, `Flow`, `Change`, `Artifact`, `TaskGroup`, `Task`, `Release`, `TestSuite` | what the product must do — and did it ship, and is it verified |
 | [`dev-patterns`](schemas/dev-patterns.yaml) | 1.1.0 | `DevPattern`, `DevRule` | how the server-side code is written |
 | [`ui-patterns`](schemas/ui-patterns.yaml) | 1.3.3 | `UIPattern`, `UIComponent`, `UIVariant`, `UIRule` | how the web UI is built |
-| [`app-flows`](schemas/app-flows.yaml) | 0.4.0 | `App`, `Domain`, `Actor`, `Context`, `Action`, `Flow`, `FlowStep`, `ContextComment`, `ContextRequirement` | what the apps look like, screen by screen |
+| [`app-flows`](schemas/app-flows.yaml) | 0.5.0 | `App`, `Domain`, `Actor`, `Context`, `Action`, `FlowStep`, `ContextComment`, `ContextRequirement` | what the apps look like, screen by screen |
 | [`tutorials`](schemas/tutorials.yaml) | 1.0.13 | `Tutorial`, `TutorialStep` | how a reader is walked through it |
 | [`product-wiki`](schemas/product-wiki.yaml) | 0.1.1 | `WikiPage` | where to start reading |
 
@@ -74,11 +74,11 @@ untouched.
    DevPattern  UIPattern    Flow      Capability     Tutorial
         │         │           │            │             │
         ▼         ▼           ▼            ▼             ▼
-    DevRule    UIRule      Context    Requirement   TutorialStep
-                              │            │
-                              ▼            ▼
-                           Action       Scenario
+    DevRule    UIRule     FlowStep    Requirement   TutorialStep
 ```
+
+A capability owns requirements; a requirement is demonstrated by flows of kind
+`acceptance`; a flow of kind `journey` has steps through screens.
 
 - **`product-wiki` links, it does not restate.** A `WikiPage` carries a summary
   and a markdown body, and its navigation is a set of relationships to the
@@ -91,6 +91,11 @@ untouched.
 - **`tutorials` ties a published page to the script that captured its
   screenshots** (`capture_plan`), so a step cannot be reordered on the page while
   the capture still films the old flow.
+- **There is one narrative type.** `Flow` lives in `product-specs` and carries
+  both roles through `kind`: an OpenSpec acceptance scenario (`acceptance`) and a
+  path through screens (`journey`). `app-flows` supplies the screens, steps and
+  actions a journey walks through, and declares only the edges that point at
+  `Flow`. A reader never has to ask which vocabulary a path belongs to.
 
 ---
 
@@ -102,7 +107,7 @@ Product-spec artifacts map onto graph objects like this:
 |---|---|---|
 | a capability spec | `Capability` (durable, cumulative) | `active` / `deprecated` |
 | a requirement line | `Requirement` (owned by a capability) | `proposed → active → deprecated` |
-| a `#### Scenario` | `Scenario` (owned by a requirement) | — |
+| a `#### Scenario` | `Flow` (kind: `acceptance`, owned by a requirement) | — |
 | a change directory | `Change` + its `Artifact`s | `draft → active → implemented → archived` |
 | `tasks.md` checklist | `TaskGroup` → `Task` | `done` flag |
 | "shipped" | `Release` | timeline spine |
@@ -115,11 +120,18 @@ Change ──has_artifact──► Artifact (proposal / design markdown)
   │                                                     │
   │ has_task_group                                      │ has_requirement
   ▼                                                     ▼
-TaskGroup ──contains_task──► Task ──addresses──► Requirement ──has_scenario──► Scenario
-                                                     │
-                              delivered_in ──────────┼──────────► Release
-                              verified_by ───────────┴──────────► TestSuite
+TaskGroup ──contains_task──► Task ──addresses──► Requirement ──demonstrated_by──► Flow
+                                                     │                          │
+                              delivered_in ──────────┼──────────► Release        │ has_step
+                              verified_by ───────────┴──────────► TestSuite      ▼
+                                                                              FlowStep
 ```
+
+A flow is one type with two roles (`kind`): `acceptance` is the OpenSpec
+scenario above, `journey` is a path through product screens, whose `FlowStep`s,
+`Context`s and `Action`s come from `app-flows`. The graph does not carry two
+types for the same idea, and a requirement's demonstration is read the same way
+whether it is prose or a screen path.
 
 **The loop: author → implement → deliver → verify → archive.**
 
@@ -127,7 +139,8 @@ TaskGroup ──contains_task──► Task ──addresses──► Requirement
 2. **Attach artifacts** — proposal / design markdown in `Artifact.body`.
 3. **Declare impact** — `proposes_change` to each affected `Capability` with
    `operation: added|modified|removed`.
-4. **Write the delta** — `Requirement` (`status: proposed`) + `Scenario`s.
+4. **Write the delta** — `Requirement` (`status: proposed`) + its `Flow`s of
+   kind `acceptance`.
 5. **Plan the work** — `TaskGroup`s and `Task`s; `addresses` each task to a
    requirement.
 6. **Implement** — code branch / PR.
@@ -185,6 +198,21 @@ a pack file:
 Keep every pre-existing property declared. A version bump that drops one
 silently stops declaring it, and the graph keeps the value while the UI stops
 showing the field.
+
+**A type that changes pack needs one `--merge-types`.** Moving a type from one
+pack to another — `Flow` from `app-flows` to `product-specs` — is a cross-pack
+collision at upgrade time even though nothing changed shape, so the non-interactive
+`install . --upgrade` aborts with `require --merge-types: Flow (pack
+product-specs)` and an interactive run asks first. Pass the flag once:
+
+```bash
+memory blueprints install . --upgrade --merge-types
+```
+
+That re-points the type's `schema_id` at the incoming pack and merges the
+definitions additively (existing property definitions win, new properties are
+added). After the move, later bumps of that pack are an ordinary replace and the
+flag is not needed.
 
 ---
 

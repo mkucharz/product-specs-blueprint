@@ -1,9 +1,9 @@
 ---
 name: product-specs
-description: Author, deliver, and verify product specs in the Memory knowledge graph using the product-specs schema — Capability, Requirement, Scenario, Change, Artifact, TaskGroup, Task, Release, TestSuite — instead of keeping openspec/ files in the repo. Use when creating or revising a spec change, listing capabilities or requirements, marking a feature delivered in a release, linking verification, or tracing task→requirement coverage.
+description: Author, deliver, and verify product specs in the Memory knowledge graph using the product-specs schema — Capability, Requirement, Flow, Change, Artifact, TaskGroup, Task, Release, TestSuite — instead of keeping openspec/ files in the repo. Use when creating or revising a spec change, listing capabilities or requirements, marking a feature delivered in a release, linking verification, or tracing task→requirement coverage.
 metadata:
   author: emergent
-  version: "0.1"
+  version: "0.2"
 ---
 
 Operate product specs as knowledge-graph objects. Specs live in the graph, not
@@ -14,8 +14,10 @@ graph writes (`memory graph` or the MCP graph tools).
 
 - **Graph-only.** Do not create or edit `openspec/` files. The graph is the
   source of truth.
-- **Keyed objects.** Give every object a stable `key` so re-applies are
-  idempotent. Never leave a spec object keyless.
+- **The name is the identity.** Give every object a human-readable `name` and
+  query by type before creating: a re-run must find the existing object, not
+  mint a second copy. Do not set a `key` on the human create surfaces — the
+  platform stopped treating it as identity (product #1337, #1343).
 - **Author a `Change`.** Never edit a live capability wholesale; every
   capability change flows through a `Change`.
 - **Stage, then archive.** Requirements start `status: proposed`; they become
@@ -27,24 +29,28 @@ graph writes (`memory graph` or the MCP graph tools).
 
 ## Object model
 
-| Type | Key prefix | Role |
+| Type | Name reads like | Role |
 |---|---|---|
-| `Capability` | `cap:` | durable, cumulative spec domain (e.g. `cap:auth`) |
-| `Requirement` | `req:` | a behavioural requirement of a capability |
-| `Scenario` | `scen:` | a WHEN/THEN example of a requirement |
-| `Change` | `chg:` | a proposed change (authoring/delivery unit) |
-| `Artifact` | `art:` | a change's proposal or design markdown |
-| `TaskGroup` | `tg:` | a numbered section of the task list |
-| `Task` | `task:` | a checklist item |
-| `Release` | `rel:` | a shipped release (delivery anchor, timeline spine) |
-| `TestSuite` | `ts:` | the suite that verifies a requirement |
+| `Capability` | `Authentication` | durable, cumulative spec domain |
+| `Requirement` | `Expired tokens are rejected` | a behavioural requirement of a capability |
+| `Flow` | `Expired cookie is refused` | a given/when/then path; `kind: acceptance` demonstrates a requirement, `kind: journey` walks screens |
+| `Change` | `Keyless object identity` | a proposed change (authoring/delivery unit) |
+| `Artifact` | `Keyless object identity — proposal` | a change's proposal or design markdown |
+| `TaskGroup` | `1. Schema` | a numbered section of the task list |
+| `Task` | `Bump the pack version` | a checklist item |
+| `Release` | `0.106.0` | a shipped release (delivery anchor, timeline spine) |
+| `TestSuite` | `graph DB tests` | the suite that verifies a requirement |
 
 ## Relationships
 
 | Relationship | From → To |
 |---|---|
 | `has_requirement` | Capability → Requirement |
-| `has_scenario` | Requirement → Scenario |
+| `demonstrated_by` | Requirement → Flow (kind: acceptance) |
+| `demonstrates` | Flow → Requirement (the inverse) |
+| `belongs_to`, `belongs_to_app` | Flow → Domain, App (kind: journey) |
+| `executed_by` | Flow → Actor |
+| `has_step` | Flow → FlowStep (app-flows owns the step) |
 | `depends_on` | Capability → Capability |
 | `proposes_change` | Change → Capability (property `operation`: added/modified/removed) |
 | `has_artifact` | Change → Artifact |
@@ -58,24 +64,24 @@ graph writes (`memory graph` or the MCP graph tools).
 
 Author → implement → deliver → verify → archive.
 
-1. **Open a change.** Create `chg:<slug>` with `status: draft`, `workflow:
-   spec-driven`, `created`, `base_ref`.
-2. **Attach artifacts.** Create `art:<slug>:proposal` and `art:<slug>:design`
-   (full markdown in `body`) and wire `has_artifact`.
+1. **Open a change.** Create the `Change` object with `status: draft`,
+   `workflow: spec-driven`, `created`, `base_ref`.
+2. **Attach artifacts.** Create the proposal and design `Artifact`s (full
+   markdown in `body`) and wire `has_artifact`.
 3. **Declare impact.** For each affected capability wire `proposes_change` with
-   `operation: added | modified | removed`. If the capability is new, create
-   `cap:<slug>` first.
+   `operation: added | modified | removed`. If the capability is new, create it
+   first.
 4. **Write the delta.** Create each `Requirement` (`status: proposed`, `origin:
    added | modified | removed`), wire `has_requirement` to its capability, and
-   add `Scenario`s via `has_scenario`.
+   add its acceptance `Flow`s (`kind: acceptance`) via `demonstrated_by`.
 5. **Plan the work.** Create `TaskGroup`s and `Task`s (`has_task_group`,
    `contains_task`), and wire `addresses` from each task to the requirement it
    delivers.
 6. **Implement.** Do the code work on a branch / PR. (PR objects are not yet in
    this schema — a later change adds them.)
 7. **Tick tasks.** Set `Task.done: true` as work completes.
-8. **Deliver.** Create or reuse `rel:<version>` and wire `delivered_in` from the
-   delivered requirements and the change. `Requirement.status` becomes
+8. **Deliver.** Create or reuse the release object and wire `delivered_in` from
+   the delivered requirements and the change. `Requirement.status` becomes
    `delivered`.
 9. **Verify.** Wire `verified_by` from a requirement to its `TestSuite`;
    the requirement becomes `verified`. Verification is independent of delivery —

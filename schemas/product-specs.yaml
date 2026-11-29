@@ -1,10 +1,19 @@
-# product-specs — capabilities, requirements, scenarios, changes, releases.
+# product-specs — capabilities, requirements, flows, changes, releases.
 #
 # One of six packs in the `memory-coding` blueprint. Models an
 # OpenSpec-style spec workflow: capabilities accumulate requirements,
-# requirements carry WHEN/THEN scenarios, changes propose and deliver
+# requirements are demonstrated by flows, changes propose and deliver
 # them, releases anchor delivery, and test suites verify independently
 # of delivery.
+#
+# A Flow is the one narrative type in this vocabulary, and it carries both
+# roles the model needs. An OpenSpec `#### Scenario:` is a Flow of kind
+# `acceptance` — the WHEN/THEN example that demonstrates a requirement. A path
+# through screens is a Flow of kind `journey`, whose FlowSteps, Contexts and
+# Actions are declared by the app-flows pack. One type, two roles: the `kind`
+# property is the distinction, so a reader never has to ask which vocabulary a
+# path belongs to. `Scenario` used to be a separate type here; it was retired
+# when it and app-flows' Flow were found to be the same concept with two names.
 #
 # Presentation keys (ui.icon/ui.color per type, title/widget/enum
 # per property, items for arrays) are read by the web UI and the
@@ -21,13 +30,18 @@
 # existing entities — keyed by TYPE NAME — survive untouched. Keep every
 # pre-existing property declared, or the new version stops declaring it.
 name: product-specs
-version: "0.3.0"
+version: "0.4.0"
 description: >
   Product-spec schema for the Memory knowledge graph. Models an OpenSpec-style
-  spec workflow — capabilities, requirements, scenarios, changes, artifacts,
-  task groups, tasks — together with release-anchored delivery and test-suite
+  spec workflow — capabilities, requirements, flows, changes, artifacts, task
+  groups, tasks — together with release-anchored delivery and test-suite
   verification. Lets product specs live in the graph instead of repository
   files while keeping a queryable product timeline.
+
+  A Flow carries the narrative half of a requirement either way it is told: an
+  OpenSpec acceptance scenario (kind: acceptance) and a path through product
+  screens (kind: journey). The two were separate types — Scenario here, Flow in
+  app-flows — until they were consolidated into this one.
 
 author: mkucharz
 license: MIT
@@ -117,33 +131,88 @@ objectTypeSchemas:
         widget: textarea
         description: The requirement statement, including its normative keyword (SHALL/SHOULD/MAY).
 
-  - name: Scenario
-    label: Scenario
+  - name: Flow
+    label: Flow
     ui:
-      icon: play
-      color: "#8B5CF6"
+      icon: git-branch
+      color: "#DB2777"
     description: >
-      A concrete WHEN/THEN example attached to a requirement, mirroring the
-      OpenSpec scenario grammar.
+      One narrative path, expressed as given/when/then. A flow plays one of two
+      roles, named by `kind`.
+
+      acceptance — the `#### Scenario:` block that demonstrates a requirement,
+      exactly as an OpenSpec capability spec writes it. It hangs off the
+      requirement through demonstrated_by and carries no screens.
+
+      journey — a path a person takes through the product, beat by beat. Its
+      FlowSteps, Contexts and Actions are declared by the app-flows pack, and it
+      hangs off the app through belongs_to_app.
+
+      A flow is always linear: a branch is a second flow joined to the first with
+      variant_of, never a conditional inside one.
+
+      Relationships:
+        - demonstrated_by ← Requirement: the acceptance role
+        - belongs_to_app → App, belongs_to → Domain: the journey role
+        - executed_by → Actor
+        - has_step → FlowStep
+        - variant_of → Flow
+
+      Example — acceptance: given "a session cookie is expired", when "the
+      caller sends it", then "the API answers 401".
+
+      Example — journey: "Send the first message" — Chats List → Chat Room
+      (empty) → Chat Room (streaming).
     properties:
-      description:
-        title: Description
+      kind:
+        title: Kind
         type: string
-        format: markdown
-        widget: textarea
-        description: Free-form notes about the scenario.
-      then:
-        title: THEN clauses
-        type: array
-        items:
-          type: string
-        description: One or more THEN clauses. E.g. [the user is authenticated]
+        enum: [journey, acceptance]
+        default: journey
+        description: >
+          Role: acceptance (the WHEN/THEN example demonstrating a requirement) or
+          journey (a path through screens). Set when the flow is written.
+      title:
+        type: string
+        description: "Human-readable title. E.g. Send the first message, Pick an agent"
+      given:
+        type: string
+        description: "Precondition state before the flow begins. E.g. the owner has an agent selected"
       when:
-        title: WHEN clauses
+        type: string
+        description: "The triggering action or intent. E.g. the owner types a message and taps send"
+      then:
+        type: string
+        description: "The primary expected outcome. E.g. the message appears in the thread and a run starts"
+      and_also:
         type: array
+        title: And also
         items:
           type: string
-        description: One or more WHEN clauses. E.g. [a user submits valid credentials]
+        description: "Additional outcomes or side effects. E.g. [the chat moves to the top of the list, the agent row shows Working]"
+      description:
+        type: string
+      planning_status:
+        type: string
+        title: Planning status
+        description: "Planning workflow state. One of: idle, in_progress, done. Set by the lane that plans the flow."
+      planning_started_at:
+        type: string
+        title: Planning started
+        description: "ISO 8601 timestamp set when the flow's planning started."
+      planning_finished_at:
+        type: string
+        title: Planning finished
+        description: "ISO 8601 timestamp set when the flow's planning finished."
+      planning_assigned_to:
+        type: string
+        title: Planning assignee
+        description: "Identifier of the lane that claimed this flow."
+    labels:
+      - "scenario"
+      - "journey"
+      - "path"
+      - "story"
 
   - name: Change
     label: Change
@@ -345,11 +414,54 @@ relationshipTypeSchemas:
     description: A capability owns a requirement.
     sourceType: Capability
     targetType: Requirement
-  - name: has_scenario
-    label: Has scenario
-    description: A requirement owns a scenario.
+  - name: demonstrated_by
+    label: Demonstrated by
+    description: >
+      A requirement is demonstrated by the flows that show it holding — the
+      `#### Scenario:` examples carried as Flow(kind: acceptance). A requirement
+      with no such flow has no demonstration, which is a coverage gap rather
+      than an error.
     sourceType: Requirement
-    targetType: Scenario
+    targetType: Flow
+    inverseType: demonstrates
+  - name: demonstrates
+    label: Demonstrates
+    description: >
+      Inverse of demonstrated_by — a flow demonstrates the requirement it was
+      written as the acceptance example for.
+    sourceType: Flow
+    targetType: Requirement
+    inverseType: demonstrated_by
+  - name: belongs_to
+    label: Belongs to
+    description: A flow belongs to its domain.
+    sourceType: Flow
+    targetType: Domain
+    inverseType: has_member
+  - name: belongs_to_app
+    label: Belongs to app
+    description: >
+      A flow belongs to the app whose screens it runs through. The acceptance
+      role of a flow has no app; the journey role does.
+    sourceType: Flow
+    targetType: App
+    inverseType: has_member
+  - name: executed_by
+    label: Executed by
+    description: A flow is executed by an actor.
+    sourceType: Flow
+    targetType: Actor
+  - name: has_step
+    label: Has step
+    description: A flow directly owns an ordered step.
+    sourceType: Flow
+    targetType: FlowStep
+    inverseType: step_of
+  - name: variant_of
+    label: Variant of
+    description: A flow is an alternative path of another flow.
+    sourceType: Flow
+    targetType: Flow
   - name: depends_on
     label: Depends on
     description: A capability depends on another capability.
