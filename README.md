@@ -199,6 +199,21 @@ Keep every pre-existing property declared. A version bump that drops one
 silently stops declaring it, and the graph keeps the value while the UI stops
 showing the field.
 
+**A type that changes pack needs one `--merge-types`.** Moving a type from one
+pack to another — `Flow` from `app-flows` to `product-specs` — is a cross-pack
+collision at upgrade time even though nothing changed shape, so the non-interactive
+`install . --upgrade` aborts with `require --merge-types: Flow (pack
+product-specs)` and an interactive run asks first. Pass the flag once:
+
+```bash
+memory blueprints install . --upgrade --merge-types
+```
+
+That re-points the type's `schema_id` at the incoming pack and merges the
+definitions additively (existing property definitions win, new properties are
+added). After the move, later bumps of that pack are an ordinary replace and the
+flag is not needed.
+
 ---
 
 ## Provenance

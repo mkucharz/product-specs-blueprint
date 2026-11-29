@@ -1,9 +1,9 @@
 ## Purpose
 
 Defines the installable `product-specs` blueprint: a Memory schema pack that
-models product specs — capabilities, requirements, scenarios, changes,
-artifacts, task groups, tasks, releases, and test suites — as knowledge-graph
-objects, together with a bundled authoring skill. The blueprint moves product
+models product specs — capabilities, requirements, flows, changes, artifacts,
+task groups, tasks, releases, and test suites — as knowledge-graph objects,
+together with a bundled authoring skill. The blueprint moves product
 specs out of repository files and into the graph while preserving a queryable
 product timeline and delivery/verification traceability.
 
@@ -12,8 +12,10 @@ product timeline and delivery/verification traceability.
 ### Requirement: Pack models product-spec objects
 
 The blueprint SHALL install a schema pack named `product-specs` declaring these
-object types: `Capability`, `Requirement`, `Scenario`, `Change`, `Artifact`,
-`TaskGroup`, `Task`, `Release`, and `TestSuite`.
+object types: `Capability`, `Requirement`, `Flow`, `Change`, `Artifact`,
+`TaskGroup`, `Task`, `Release`, and `TestSuite`. `Flow` is the one narrative
+type: `kind: acceptance` is an OpenSpec scenario, `kind: journey` is a path
+through product screens.
 
 #### Scenario: Pack validates
 - **WHEN** a user runs `memory blueprints validate` against this blueprint
@@ -25,15 +27,15 @@ object types: `Capability`, `Requirement`, `Scenario`, `Change`, `Artifact`,
 
 ### Requirement: Pack declares the relationship contract
 
-The pack SHALL declare the relationship types `has_requirement`, `has_scenario`,
-`depends_on`, `proposes_change`, `has_artifact`, `has_task_group`,
-`contains_task`, `addresses`, `delivered_in`, and `verified_by`, and every
-relationship source and target type SHALL name an object type declared in the
-same pack.
+The pack SHALL declare the relationship types `has_requirement`,
+`demonstrated_by`, `demonstrates`, `depends_on`, `proposes_change`,
+`has_artifact`, `has_task_group`, `contains_task`, `addresses`, `delivered_in`,
+and `verified_by`, and every relationship source and target type SHALL name an
+object type declared by this pack or by another pack in the same bundle.
 
-#### Scenario: Relationship endpoints resolve in-pack
+#### Scenario: Relationship endpoints resolve
 - **WHEN** validation runs
-- **THEN** every relationship `sourceType`/`targetType` names an object type declared in the pack
+- **THEN** every relationship `sourceType`/`targetType` names an object type declared by the bundle, or already registered in the project
 
 #### Scenario: A change proposes a capability with an operation
 - **WHEN** a `Change` proposes a `Capability`
