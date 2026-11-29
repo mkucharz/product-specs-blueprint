@@ -28,14 +28,19 @@ through product screens.
 ### Requirement: Pack declares the relationship contract
 
 The pack SHALL declare the relationship types `has_requirement`,
-`demonstrated_by`, `demonstrates`, `depends_on`, `proposes_change`,
-`has_artifact`, `has_task_group`, `contains_task`, `addresses`, `delivered_in`,
-and `verified_by`, and every relationship source and target type SHALL name an
-object type declared by this pack or by another pack in the same bundle.
+`demonstrated_by`, `demonstrates`, `belongs_to`, `belongs_to_app`, `executed_by`,
+`has_step`, `variant_of`, `depends_on`, `proposes_change`, `has_artifact`,
+`has_task_group`, `contains_task`, `addresses`, `delivered_in`, and
+`verified_by`. Every relationship source and target type SHALL name an object
+type declared by this pack or by another pack in the same bundle.
 
 #### Scenario: Relationship endpoints resolve
 - **WHEN** validation runs
 - **THEN** every relationship `sourceType`/`targetType` names an object type declared by the bundle, or already registered in the project
+
+#### Scenario: A Flow-source edge is declared with Flow
+- **WHEN** the pack declares `belongs_to`, `belongs_to_app`, `executed_by`, `has_step` or `variant_of`
+- **THEN** those declarations live in this pack, because the pack that owns a relationship's source type declares the relationship
 
 #### Scenario: A change proposes a capability with an operation
 - **WHEN** a `Change` proposes a `Capability`
