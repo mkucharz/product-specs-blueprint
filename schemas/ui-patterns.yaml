@@ -22,7 +22,7 @@
 # existing entities — keyed by TYPE NAME — survive untouched. Keep every
 # pre-existing property declared, or the new version stops declaring it.
 name: ui-patterns
-version: "1.4.0"
+version: "1.5.0"
 description: >
   The web-ui pattern catalogue as a graph: page recipes (UIPattern), the
   reusable elements those recipes are built from (UIComponent), the variant
@@ -258,6 +258,13 @@ objectTypeSchemas:
         title: Go symbol
         type: string
         description: The exported Go/templ symbol. E.g. TableCard
+      figcraft_component:
+        title: FigCraft component
+        type: string
+        description: >
+          Platform-prefixed component set name in the FigCraft design files.
+          E.g. Web/Button, iOS/Header. Links this graph row to its design spec;
+          `scripts/figcraft-component-drift.py` checks both directions.
       layer:
         title: Layer
         type: string
