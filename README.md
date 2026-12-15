@@ -46,7 +46,7 @@ Blueprints page, is enough for everything else.
 |---|---|---|---|
 | [`product-specs`](schemas/product-specs.yaml) | 0.4.0 | `Capability`, `Requirement`, `Flow`, `Change`, `Artifact`, `TaskGroup`, `Task`, `Release`, `TestSuite` | what the product must do — and did it ship, and is it verified |
 | [`dev-patterns`](schemas/dev-patterns.yaml) | 1.1.0 | `DevPattern`, `DevRule` | how the server-side code is written |
-| [`ui-patterns`](schemas/ui-patterns.yaml) | 1.3.3 | `UIPattern`, `UIComponent`, `UIVariant`, `UIRule` | how the web UI is built |
+| [`ui-patterns`](schemas/ui-patterns.yaml) | 1.4.0 | `UIPattern`, `UIComponent`, `UIVariant`, `UIRule` | how the web UI is built, including the brand/theme token layer |
 | [`app-flows`](schemas/app-flows.yaml) | 0.5.0 | `App`, `Domain`, `Actor`, `Context`, `Action`, `FlowStep`, `ContextComment`, `ContextRequirement` | what the apps look like, screen by screen |
 | [`tutorials`](schemas/tutorials.yaml) | 1.0.13 | `Tutorial`, `TutorialStep` | how a reader is walked through it |
 | [`product-wiki`](schemas/product-wiki.yaml) | 0.1.1 | `WikiPage` | where to start reading |
