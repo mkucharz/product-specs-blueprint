@@ -22,7 +22,7 @@
 # existing entities — keyed by TYPE NAME — survive untouched. Keep every
 # pre-existing property declared, or the new version stops declaring it.
 name: ui-patterns
-version: "1.3.3"
+version: "1.4.0"
 description: >
   The web-ui pattern catalogue as a graph: page recipes (UIPattern), the
   reusable elements those recipes are built from (UIComponent), the variant
@@ -58,8 +58,10 @@ objectTypeSchemas:
         type: string
         # `htmx` is request/response wiring — a boosted shell, an out-of-band
         # swap, polling, SSE, an indicator — where the markup exists to drive
-        # the wire rather than to lay out a page.
-        enum: [layout, edit, feedback, widget, nav, data-display, htmx]
+        # the wire rather than to lay out a page. `theme` is the brand/token
+        # foundation (semantic brand roles, FigCraft value authority, the
+        # reference/semantic tier boundary) rather than a page layout.
+        enum: [layout, edit, feedback, widget, nav, data-display, htmx, theme]
         description: What kind of affordance this is — picks the catalog section it belongs to.
       contract_aria:
         title: Required aria attributes
