@@ -1,7 +1,7 @@
 # app-flows — screens and flow steps for the Memory apps (App, Domain, Actor,
 # Context, Action, FlowStep, ContextRequirement, ContextComment).
 #
-# One of six packs in the `memory-coding` blueprint. A Context is a screen
+# One of seven packs in the `memory-coding` blueprint. A Context is a screen
 # defined once; a FlowStep is one beat through a Context; ContextComment and
 # ContextRequirement are the mockup review loop. The seeded corpus that
 # populates this pack is generated (and drift-gated) by `cmd/ios-flows` in
@@ -23,7 +23,7 @@
 # existing entities — keyed by TYPE NAME — survive untouched. Keep every
 # pre-existing property declared, or the new version stops declaring it.
 name: app-flows
-version: "0.5.0"
+version: "0.6.0"
 description: >
   The screen layer of the Memory apps, as a Memory schema. Eight object types:
   App, Domain, Actor, Context, Action, FlowStep, ContextComment,
@@ -39,6 +39,9 @@ description: >
   screens, not code; and `Flow` moved to product-specs when that pack's
   `Scenario` was retired in favour of one narrative type, leaving this pack the
   edges that point at it and the screen vocabulary that gives it steps.
+
+  Every Context is built from one or more design components (UIComponent,
+  declared by the ui-components pack) through the built_from edge.
 
   A Context is a screen, defined once. A Flow is a linear path through Contexts:
   each FlowStep pins one Context (and one of its states) and one Action. Flows
@@ -507,3 +510,22 @@ relationshipTypeSchemas:
     sourceType: ContextComment
     targetType: ContextRequirement
     inverseType: derived_from
+
+  - name: built_from
+    label: Built From
+    description: >
+      A screen is built from this UI component. The relation is many-to-many:
+      every Context is built from at least one UIComponent and every component
+      is used by at least one Context.
+    sourceType: Context
+    targetType: UIComponent
+    inverseType: builds
+
+  - name: builds
+    label: Builds
+    description: >
+      Inverse of built_from — a UI component builds the screens that use it.
+      Auto-created when built_from is created.
+    sourceType: UIComponent
+    targetType: Context
+    inverseType: built_from
