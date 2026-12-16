@@ -23,7 +23,7 @@
 # existing entities — keyed by TYPE NAME — survive untouched. Keep every
 # pre-existing property declared, or the new version stops declaring it.
 name: app-flows
-version: "0.6.0"
+version: "0.7.0"
 description: >
   The screen layer of the Memory apps, as a Memory schema. Eight object types:
   App, Domain, Actor, Context, Action, FlowStep, ContextComment,
@@ -41,7 +41,12 @@ description: >
   edges that point at it and the screen vocabulary that gives it steps.
 
   Every Context is built from one or more design components (UIComponent,
-  declared by the ui-components pack) through the built_from edge.
+  declared by the ui-components pack) through the built_from edge. A Context's
+  individual states are ContextState objects carrying their caption, notes,
+  design reference, spec status and source anchors; a Surface is one product
+  surface a Context covers; an acceptance Flow draws ContextStates, uses
+  journey Flows and takes place on a Surface — coverage is computed from those
+  statuses rather than kept in a separate file.
 
   A Context is a screen, defined once. A Flow is a linear path through Contexts:
   each FlowStep pins one Context (and one of its states) and one Action. Flows
@@ -92,6 +97,20 @@ objectTypeSchemas:
         description: >
           Repository the app lives in, for a pack that spans checkouts.
           E.g. emergent-company/emergent.memory
+      label:
+        type: string
+        title: Label
+        description: >
+          Short surface name seeded titles are qualified with (iOS, Web, Mac);
+          two targets of one surface may share it.
+      frame:
+        type: string
+        title: Frame
+        description: Chrome every screen of this app is drawn inside.
+        enum: [none, browser, window, popover]
+      order:
+        type: number
+        description: Order in the app navigation.
       description:
         type: string
     labels:
@@ -123,6 +142,9 @@ objectTypeSchemas:
       name:
         type: string
         description: "Human-readable name of the domain"
+      order:
+        type: number
+        description: Order in the navigation and flow filters.
       description:
         type: string
     labels:
@@ -143,6 +165,9 @@ objectTypeSchemas:
         type: string
         title: Name
         description: "Human-readable name. E.g. Guest User, Admin"
+      order:
+        type: number
+        description: Order in the catalogue.
       description:
         type: string
     labels:
@@ -196,6 +221,43 @@ objectTypeSchemas:
         items:
           type: string
         description: "Target platforms. E.g. [ios], [android], [web]"
+      surface:
+        type: string
+        title: Navigation surface
+        description: How the screen is presented — one of push, tab, modal, fullscreen, sheet.
+      frame:
+        type: string
+        title: Frame
+        description: Chrome overriding the app frame for this screen.
+        enum: [none, browser, window, popover]
+      status:
+        type: string
+        title: Status
+        enum: [active, proposed, deprecated]
+        default: active
+        description: Whether the screen is drawn in the current catalogue, proposed, or retired.
+      source_paths:
+        type: array
+        title: Source anchors
+        items:
+          type: string
+        description: Product code anchors as file:line or path#Symbol, verified against verified_sha.
+      verified_sha:
+        type: string
+        title: Verified sha
+        description: Commit whose line numbers the anchors were checked against.
+      verified_at:
+        type: string
+        title: Verified at
+        description: ISO-8601 date the anchors were verified.
+      figcraft_file:
+        type: string
+        title: FigCraft file
+        description: Repository-relative path to the canonical FigCraft document for this screen.
+      figcraft_page:
+        type: string
+        title: FigCraft page
+        description: Page name inside the FigCraft document that holds this screen's state masters.
       description:
         type: string
     labels:
@@ -206,6 +268,133 @@ objectTypeSchemas:
     ui:
       icon: "monitor"
       color: "#059669"
+
+  - name: ContextState
+    label: Context State
+    description: >
+      One state (frame) of a Context. Context.states keeps the ordered state
+      names for readers that only need the list; ContextState carries the
+      per-state caption, notes, spec status, source anchors and the canonical
+      FigCraft component master that draws it. A FlowStep names a state, an
+      acceptance Flow draws ContextState objects, and coverage is the result of
+      these states crossing the acceptance flows' statuses.
+    properties:
+      context_key:
+        type: string
+        required: true
+        title: Context key
+        description: Key of the owning Context (e.g. ctx-chat).
+      state:
+        type: string
+        required: true
+        title: State name
+        description: State identifier as named by Context.states and FlowStep.state.
+      caption:
+        type: string
+        title: Caption
+        description: One-line caption shown under the state frame.
+      notes:
+        type: array
+        title: Notes
+        items:
+          type: string
+        description: Explanatory notes for the state, one note per entry.
+      status:
+        type: string
+        title: Status
+        enum: [active, proposed, deprecated, unbuilt]
+        default: active
+        description: >
+          active when product and catalogue agree, proposed when the state is
+          designed but not shipped, unbuilt when the catalogue draws it while
+          the app does not (with a divergence on its acceptance flow), and
+          deprecated when retired.
+      source_paths:
+        type: array
+        title: Source anchors
+        items:
+          type: string
+        description: Product code anchors as file:line or path#Symbol, verified against verified_sha.
+      verified_sha:
+        type: string
+        title: Verified sha
+        description: Commit whose line numbers the anchors were checked against.
+      verified_at:
+        type: string
+        title: Verified at
+        description: ISO-8601 date the anchors were verified.
+      figcraft_file:
+        type: string
+        title: FigCraft file
+        description: Repository-relative path to the canonical FigCraft document.
+      figcraft_page:
+        type: string
+        title: FigCraft page
+        description: Page name inside the FigCraft document holding this state's component master.
+      figcraft_component:
+        type: string
+        title: FigCraft component
+        description: Component master name inside the FigCraft document (normally "<screen-id> / <state>").
+    labels:
+      - "state"
+      - "frame"
+      - "screen-state"
+    ui:
+      icon: "monitor"
+      color: "#059669"
+
+  - name: Surface
+    label: Surface
+    description: >
+      One thing the owner can be looking at inside a Context — a pushed
+      screen, a tab, an inline section, a sheet or an extension — with the
+      product source anchor that proves it exists. Acceptance Flows take place
+      on a Surface and a Context hosts one or more Surfaces.
+    properties:
+      slug:
+        type: string
+        required: true
+        title: Slug
+        description: Stable scenario surface id (e.g. chat-composer).
+      title:
+        type: string
+        title: Title
+        description: Human-readable surface name.
+      kind:
+        type: string
+        title: Kind
+        enum: [push, inline, tab, sheet, extension]
+        description: Navigation surface kind the product presents.
+      context_key:
+        type: string
+        title: Context key
+        description: Key of the Context that catalogs this surface.
+      source_paths:
+        type: array
+        title: Source anchors
+        items:
+          type: string
+        description: Product code anchors as path#Symbol or file:line, verified against verified_sha.
+      status:
+        type: string
+        title: Status
+        enum: [active, proposed, deprecated, unbuilt]
+        default: active
+        description: Whether the product has this surface today.
+      verified_sha:
+        type: string
+        title: Verified sha
+        description: Commit whose symbols the anchors were checked against.
+      verified_at:
+        type: string
+        title: Verified at
+        description: ISO-8601 date the anchors were verified.
+    labels:
+      - "surface"
+      - "area"
+    ui:
+      icon: "layers"
+      color: "#0891B2"
 
   - name: Action
     label: Action
@@ -520,3 +709,73 @@ relationshipTypeSchemas:
     sourceType: Context
     targetType: UIComponent
     inverseType: builds
+
+  - name: has_state
+    label: Has state
+    description: A Context owns one of its drawn states.
+    sourceType: Context
+    targetType: ContextState
+    inverseType: state_of
+
+  - name: state_of
+    label: State of
+    description: Inverse of has_state — the Context a state belongs to.
+    sourceType: ContextState
+    targetType: Context
+    inverseType: has_state
+
+  - name: has_surface
+    label: Has surface
+    description: A Context catalogs one or more product surfaces.
+    sourceType: Context
+    targetType: Surface
+    inverseType: surface_of
+
+  - name: surface_of
+    label: Surface of
+    description: Inverse of has_surface — the Context a surface is catalogued on.
+    sourceType: Surface
+    targetType: Context
+    inverseType: has_surface
+
+  - name: draws
+    label: Draws
+    description: An acceptance Flow draws a stated ContextState.
+    sourceType: Flow
+    targetType: ContextState
+    inverseType: drawn_by
+
+  - name: drawn_by
+    label: Drawn by
+    description: Inverse of draws — the acceptance Flow that draws this state.
+    sourceType: ContextState
+    targetType: Flow
+    inverseType: draws
+
+  - name: uses_flow
+    label: Uses flow
+    description: An acceptance Flow steps through a journey Flow.
+    sourceType: Flow
+    targetType: Flow
+    inverseType: used_by_scenario
+
+  - name: used_by_scenario
+    label: Used by scenario
+    description: Inverse of uses_flow — the acceptance Flows that walk this journey Flow.
+    sourceType: Flow
+    targetType: Flow
+    inverseType: uses_flow
+
+  - name: occurs_on
+    label: Occurs on
+    description: An acceptance Flow takes place on a product Surface.
+    sourceType: Flow
+    targetType: Surface
+    inverseType: has_scenario
+
+  - name: has_scenario
+    label: Has scenario
+    description: Inverse of occurs_on — the acceptance Flows on this Surface.
+    sourceType: Surface
+    targetType: Flow
+    inverseType: occurs_on
