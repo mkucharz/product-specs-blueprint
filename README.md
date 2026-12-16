@@ -1,7 +1,7 @@
 # memory-coding-blueprint
 
 The knowledge-graph model behind the `memory_coding` project, as one
-[Emergent](https://emergent.company) blueprint: **six schema packs** plus the
+[Emergent](https://emergent.company) blueprint: **seven schema packs** plus the
 `product-specs` authoring skill.
 
 The goal: keep the product's model — its specs, its code patterns, its UI
@@ -91,7 +91,7 @@ A capability owns requirements; a requirement is demonstrated by flows of kind
   says which design-level UI components a screen is built from (one
   `UIComponent` per platform element; `UIVariant` axes are shared with
   `ui-patterns`' `UIComponentPattern`). A wiki page can
-  carry all three, which is why they are one bundle.
+  carry all of them, which is why they are one bundle.
 - **`tutorials` ties a published page to the script that captured its
   screenshots** (`capture_plan`), so a step cannot be reordered on the page while
   the capture still films the old flow.
@@ -217,6 +217,25 @@ That re-points the type's `schema_id` at the incoming pack and merges the
 definitions additively (existing property definitions win, new properties are
 added). After the move, later bumps of that pack are an ordinary replace and the
 flag is not needed.
+
+**Upgrading from `ui-patterns` 1.x to 2.0.0 (`UIComponent` split).** The
+`ui-patterns` 2.0.0 rename of `UIComponent` to `UIComponentPattern` and the
+reuse of the `UIComponent` type name for the design catalogue in `ui-components`
+0.1.0 needs one migration step before design components are seeded. Entities are
+keyed by type name, so existing gateway `UIComponent` objects are still typed
+`UIComponent` after the packs upgrade. Install with `--merge-types` (both
+`UIComponent` and `UIVariant` move pack), then rename the existing gateway
+objects before any design catalogue is written:
+
+```bash
+memory blueprints install . --upgrade --merge-types
+memory schemas migrate --dry-run --rename-type UIComponent:UIComponentPattern
+memory schemas migrate --rename-type UIComponent:UIComponentPattern
+```
+
+The 22 existing `UIVariant` entities and their `component_has_variant` edges
+survive the ownership move to `ui-components`; new design variants are linked by
+`ui_component_has_variant` instead.
 
 ---
 

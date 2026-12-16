@@ -520,12 +520,3 @@ relationshipTypeSchemas:
     sourceType: Context
     targetType: UIComponent
     inverseType: builds
-
-  - name: builds
-    label: Builds
-    description: >
-      Inverse of built_from — a UI component builds the screens that use it.
-      Auto-created when built_from is created.
-    sourceType: UIComponent
-    targetType: Context
-    inverseType: built_from

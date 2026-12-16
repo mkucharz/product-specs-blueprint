@@ -1,6 +1,6 @@
 # product-specs — capabilities, requirements, flows, changes, releases.
 #
-# One of six packs in the `memory-coding` blueprint. Models an
+# One of seven packs in the `memory-coding` blueprint. Models an
 # OpenSpec-style spec workflow: capabilities accumulate requirements,
 # requirements are demonstrated by flows, changes propose and deliver
 # them, releases anchor delivery, and test suites verify independently

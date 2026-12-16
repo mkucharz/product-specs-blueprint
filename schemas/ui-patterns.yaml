@@ -231,8 +231,8 @@ objectTypeSchemas:
           type: string
         description: >
           Denormalised summary of the variant axes this component exposes
-          (tone, style, size, state, density, shape). The UIVariant entities are
-          the authoritative value sets.
+          (tone, style, size, state, density, shape, align, placement, kind).
+          The UIVariant entities are the authoritative value sets.
       category:
         title: Category
         type: string

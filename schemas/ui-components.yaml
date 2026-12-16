@@ -135,7 +135,9 @@ objectTypeSchemas:
         title: Notes
         type: string
         widget: textarea
-        description: Alignment rule with the daisyUI class family, or why this axis is not a tone.
+        description: >
+          Guidance for the axis: an alignment rule, the daisyUI class family for
+          a gateway component, or why a design axis is not a visual dimension.
       status:
         title: Status
         type: string
@@ -167,3 +169,13 @@ relationshipTypeSchemas:
     description: A design component exposes this variant axis.
     sourceType: UIComponent
     targetType: UIVariant
+
+  - name: builds
+    label: Builds
+    description: >
+      Inverse of app-flows' built_from — a UI component builds the screens that
+      use it. Auto-created when built_from is created. Declared here because
+      this pack owns UIComponent, the edge's source type.
+    sourceType: UIComponent
+    targetType: Context
+    inverseType: built_from
