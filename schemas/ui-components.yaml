@@ -1,0 +1,181 @@
+# ui-components — the design-level UI component catalogue (UIComponent,
+# UIVariant).
+#
+# One of seven packs in the `memory-coding` blueprint. A UIComponent is one
+# reusable element of a product surface — the iOS Composer, the web Button, the
+# iOS Chat Row — described by its type and variant axes rather than by its Go
+# symbol (gateway implementations are UIComponentPattern in ui-patterns). The
+# mockup corpus in emergent.memory.infra (cmd/app-flows) generates this
+# catalogue: every screen declares the components it is built from, and the
+# graph links Context → UIComponent with `built_from`.
+#
+# UIVariant lives here so both design components (this pack) and gateway
+# component patterns (ui-patterns) share one generalized axis type.
+#
+# Install the bundle rather than this file alone:
+#
+#   memory blueprints install https://github.com/mkucharz/product-specs-blueprint
+#   memory blueprints install . --upgrade     # after editing any pack here
+#   memory blueprints validate .              # offline, no API calls
+#
+# Schemas are immutable: a change here is a new pack version (a new schema id on
+# install), and `--upgrade` replaces this pack's assigned types in place while
+# existing entities — keyed by TYPE NAME — survive untouched. Keep every
+# pre-existing property declared, or the new version stops declaring it.
+name: ui-components
+version: "0.1.0"
+description: >
+  The design-level UI component catalogue as a graph: platform components
+  (UIComponent) that the product's screens are built from, and the variant axes
+  each component exposes (UIVariant). One component type for every surface —
+  iOS, web, Mac — told apart by `platform`, classified by `type`, and bounded
+  by enumerated variant values so a design or implementation cannot invent a
+  fourth variant.
+
+author: mkucharz
+license: MIT
+repositoryUrl: https://github.com/mkucharz/product-specs-blueprint
+
+objectTypeSchemas:
+  - name: UIComponent
+    label: UI Component
+    ui:
+      icon: box
+      color: "#0EA5E9"
+    description: >
+      One reusable design-level element of a product surface — a layout
+      container, a navigation bar, a display row, a form control, a feedback
+      indicator, or an overlay. Screens (Context in app-flows) are built from
+      components via the built_from edge; a component is used by at least one
+      screen and a screen declares at least one component. Platform-specific
+      instances share the type and are told apart by `component_id` and
+      `platform`.
+    properties:
+      axes:
+        title: Variant axes
+        type: array
+        items:
+          type: string
+        description: >
+          Denormalised summary of the variant axes this component exposes
+          (tone, style, size, state, density, shape, align, placement, kind).
+          The UIVariant entities linked by ui_component_has_variant are the
+          authoritative value sets.
+      component_id:
+        title: Component id
+        type: string
+        description: >
+          Stable platform-prefixed id. E.g. ios.composer, ios.chat-row,
+          web.button. Unique; the key of this catalogue.
+      description:
+        title: Description
+        type: string
+        widget: textarea
+        description: What the component renders and when a screen reaches for it.
+      platform:
+        title: Platforms
+        type: array
+        items:
+          type: string
+        description: >
+          Target platforms this component belongs to, matching App.platform.
+          E.g. [ios], [web].
+      status:
+        title: Status
+        type: string
+        enum: [active, proposed, deprecated]
+        description: Whether the component is drawn in the current screens, proposed, or retired.
+      type:
+        title: Type
+        type: string
+        enum: [layout, navigation, display, data-display, form, feedback, overlay]
+        description: >
+          What kind of element this is — layout | navigation | display |
+          data-display | form | feedback | overlay.
+
+  - name: UIVariant
+    label: UI Variant Axis
+    ui:
+      icon: tag
+      color: "#10B981"
+    description: >
+      One variant axis of one component — for a design component (ui-components
+      UIComponent) or a gateway component pattern (ui-patterns
+      UIComponentPattern): the values that are allowed and the default when the
+      caller omits it. Variants are enumerated so a new value is a deliberate
+      graph change, never an invented fourth variant in a template.
+    properties:
+      axis:
+        title: Axis
+        type: string
+        enum: [tone, style, size, state, density, shape, align, placement, kind]
+        description: >
+          Which visual dimension the axis varies. `kind` names a family of
+          variants distinguished by what the component contains (e.g. A2UI
+          card kinds) rather than by a visual dimension.
+      component_id:
+        title: Component id
+        type: string
+        description: component_id of the owning component. Denormalised from the component_has_variant or ui_component_has_variant edge.
+      default:
+        title: Default value
+        type: string
+        description: The value emitted when the caller omits the axis.
+      go_type:
+        title: Go type
+        type: string
+        description: The typed Go enum backing the axis, for gateway components. E.g. ui.BadgeIntent
+      name:
+        title: Name
+        type: string
+        description: >
+          Display name, duplicated from the object's own name so a snapshot row
+          and a graph query result are self-describing. Keep the two equal.
+      notes:
+        title: Notes
+        type: string
+        widget: textarea
+        description: >
+          Guidance for the axis: an alignment rule, the daisyUI class family for
+          a gateway component, or why a design axis is not a visual dimension.
+      status:
+        title: Status
+        type: string
+        enum: [active, planned, deprecated]
+        description: Whether the axis is in use today, planned, or retired.
+      values:
+        title: Allowed values
+        type: array
+        items:
+          type: object
+        description: >
+          Allowed values in source order: [{name, value}] — for a gateway
+          component the Go constant and the value it carries, for a design
+          component the label and the mockup token. The mapping a value emits
+          stays with the component's own implementation or markup, which is
+          what makes the enum and the rendering one edit.
+      verified_at:
+        title: Verified at
+        type: string
+        description: ISO-8601 date the anchors were verified.
+      verified_sha:
+        title: Verified sha
+        type: string
+        description: Commit whose line numbers the anchors were checked against.
+
+relationshipTypeSchemas:
+  - name: ui_component_has_variant
+    label: UI component has variant axis
+    description: A design component exposes this variant axis.
+    sourceType: UIComponent
+    targetType: UIVariant
+
+  - name: builds
+    label: Builds
+    description: >
+      Inverse of app-flows' built_from — a UI component builds the screens that
+      use it. Auto-created when built_from is created. Declared here because
+      this pack owns UIComponent, the edge's source type.
+    sourceType: UIComponent
+    targetType: Context
+    inverseType: built_from

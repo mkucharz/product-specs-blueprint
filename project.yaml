@@ -1,12 +1,13 @@
 name: memory-coding
-version: "1.3.0"
+version: "1.4.0"
 author: mkucharz
 description: >
   The knowledge-graph model behind the memory_coding project, as one bundle of
-  six schema packs: product-specs (capabilities, requirements, flows, changes,
+  seven schema packs: product-specs (capabilities, requirements, flows, changes,
   releases, test suites), dev-patterns (the server-side pattern and rule
-  catalogue), ui-patterns (UI recipes, the component inventory, variant axes and
-  rules), app-flows (screens, flow steps and the mockup review loop), tutorials
+  catalogue), ui-patterns (UI recipes, the gateway component pattern inventory
+  and rules), ui-components (design-level UI components and their variant axes),
+  app-flows (screens, flow steps and the mockup review loop), tutorials
   (published walkthroughs and their steps) and product-wiki (WikiPage, the
   browsable wiki that links those catalogues together instead of restating them).
   One install gets a project the whole vocabulary; each pack keeps its own name

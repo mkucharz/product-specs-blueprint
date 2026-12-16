@@ -1,6 +1,6 @@
 # tutorials — published walkthroughs as graph pages (Tutorial, TutorialStep).
 #
-# One of six packs in the `memory-coding` blueprint. A Tutorial is a
+# One of seven packs in the `memory-coding` blueprint. A Tutorial is a
 # published walkthrough and its TutorialSteps are what the reader sees and
 # reads at each point: the page is generated from these entities, the
 # screenshots are taken by the script the Tutorial names in `capture_plan`,
