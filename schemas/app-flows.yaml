@@ -340,7 +340,7 @@ objectTypeSchemas:
       - "frame"
       - "screen-state"
     ui:
-      icon: "frame"
+      icon: "monitor"
       color: "#059669"
 
   - name: Surface
