@@ -6,14 +6,17 @@
 # them, releases anchor delivery, and test suites verify independently
 # of delivery.
 #
-# A Flow is the one narrative type in this vocabulary, and it carries both
-# roles the model needs. An OpenSpec `#### Scenario:` is a Flow of kind
+# A Flow is the one narrative type in this vocabulary, and it carries every
+# narrative role the model needs. An OpenSpec `#### Scenario:` is a Flow of kind
 # `acceptance` — the WHEN/THEN example that demonstrates a requirement. A path
 # through screens is a Flow of kind `journey`, whose FlowSteps, Contexts and
-# Actions are declared by the app-flows pack. One type, two roles: the `kind`
-# property is the distinction, so a reader never has to ask which vocabulary a
-# path belongs to. `Scenario` used to be a separate type here; it was retired
-# when it and app-flows' Flow were found to be the same concept with two names.
+# Actions are declared by the app-flows pack. A path through a non-UI surface
+# (API, MCP, CLI, agent, pipeline or job) is a Flow of kind `system`, hanging
+# off its capability through belongs_to_capability and naming its trigger with
+# entrypoint_kind/entrypoint. One type, three roles: the `kind` property is the
+# distinction, so a reader never has to ask which vocabulary a path belongs to.
+# `Scenario` used to be a separate type here; it was retired when it and
+# app-flows' Flow were found to be the same concept with two names.
 #
 # Presentation keys (ui.icon/ui.color per type, title/widget/enum
 # per property, items for arrays) are read by the web UI and the
@@ -144,7 +147,7 @@ objectTypeSchemas:
         type: string
         format: markdown
         widget: textarea
-        description: The requirement statement, including its normative keyword (SHALL/SHOULD/MAY).
+        description: The requirement statement, including its normative keyword (SHALL/SHOULD/MAY/MUST).
       order:
         title: Order
         type: number

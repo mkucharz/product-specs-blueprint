@@ -3,7 +3,7 @@ name: product-specs
 description: Author, deliver, and verify product specs in the Memory knowledge graph using the product-specs schema — Capability, Requirement, Flow, Change, Artifact, TaskGroup, Task, Release, TestSuite — instead of keeping openspec/ files in the repo. Use when creating or revising a spec change, listing capabilities or requirements, marking a feature delivered in a release, linking verification, or tracing task→requirement coverage.
 metadata:
   author: emergent
-  version: "0.2"
+  version: "0.3"
 ---
 
 Operate product specs as knowledge-graph objects. Specs live in the graph, not
