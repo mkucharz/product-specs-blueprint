@@ -3,7 +3,7 @@ name: product-specs
 description: Author, deliver, and verify product specs in the Memory knowledge graph using the product-specs schema — Capability, Requirement, Flow, Change, Artifact, TaskGroup, Task, Release, TestSuite — instead of keeping openspec/ files in the repo. Use when creating or revising a spec change, listing capabilities or requirements, marking a feature delivered in a release, linking verification, or tracing task→requirement coverage.
 metadata:
   author: emergent
-  version: "0.2"
+  version: "0.4"
 ---
 
 Operate product specs as knowledge-graph objects. Specs live in the graph, not
@@ -23,7 +23,9 @@ graph writes (`memory graph` or the MCP graph tools).
 - **Stage, then archive.** Requirements start `status: proposed`; they become
   `status: active` only when the owning `Change` is archived.
 - **Delivery is explicit.** Marking a feature delivered means linking it to a
-  `Release` via `delivered_in` — not just flipping a status.
+  `Release` via `delivered_in` — not just flipping a status. `Requirement.status`
+  is lifecycle only (`proposed`, `active`, `deprecated`); delivery and
+  verification are edges (`delivered_in`, `verified_by`), never status values.
 - **Never delete.** Removed requirements become `status: deprecated`; the object
   and its history are retained.
 
@@ -33,7 +35,7 @@ graph writes (`memory graph` or the MCP graph tools).
 |---|---|---|
 | `Capability` | `Authentication` | durable, cumulative spec domain |
 | `Requirement` | `Expired tokens are rejected` | a behavioural requirement of a capability |
-| `Flow` | `Expired cookie is refused` | a given/when/then path; `kind: acceptance` demonstrates a requirement, `kind: journey` walks screens |
+| `Flow` | `Expired cookie is refused` | a given/when/then path; `kind: acceptance` demonstrates a requirement, `kind: journey` walks screens, `kind: system` walks an API/MCP/CLI/agent/job path |
 | `Change` | `Keyless object identity` | a proposed change (authoring/delivery unit) |
 | `Artifact` | `Keyless object identity — proposal` | a change's proposal or design markdown |
 | `TaskGroup` | `1. Schema` | a numbered section of the task list |
@@ -49,6 +51,7 @@ graph writes (`memory graph` or the MCP graph tools).
 | `demonstrated_by` | Requirement → Flow (kind: acceptance) |
 | `demonstrates` | Flow → Requirement (the inverse) |
 | `belongs_to`, `belongs_to_app` | Flow → Domain, App (kind: journey) |
+| `belongs_to_capability` / `has_flow` | Flow → Capability (kind: system) |
 | `executed_by` | Flow → Actor |
 | `has_step` | Flow → FlowStep (app-flows owns the step) |
 | `depends_on` | Capability → Capability |
@@ -81,11 +84,13 @@ Author → implement → deliver → verify → archive.
    this schema — a later change adds them.)
 7. **Tick tasks.** Set `Task.done: true` as work completes.
 8. **Deliver.** Create or reuse the release object and wire `delivered_in` from
-   the delivered requirements and the change. `Requirement.status` becomes
-   `delivered`.
-9. **Verify.** Wire `verified_by` from a requirement to its `TestSuite`;
-   the requirement becomes `verified`. Verification is independent of delivery —
-   "delivered but unverified" and "verified but unreleased" are both valid.
+   the delivered requirements and the change. Delivery is expressed only by the
+   edge: `Requirement.status` stays in its lifecycle vocabulary (`proposed`,
+   `active`, `deprecated`) and gains no delivery or verification status.
+9. **Verify.** Wire `verified_by` from a requirement to its `TestSuite`.
+   Verification is independent of delivery, so "delivered but unverified" and
+   "verified but unreleased" are both expressed by the presence or absence of
+   edges, not by a status field.
 10. **Archive.** Set `Change.status: archived` and `archived_at`, then reconcile
     the delta onto the capability: `origin: added|modified` → `status: active`;
     `origin: removed` → `status: deprecated`.

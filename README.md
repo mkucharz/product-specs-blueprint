@@ -44,11 +44,11 @@ Blueprints page, is enough for everything else.
 
 | Pack | Version | Types | Answers |
 |---|---|---|---|
-| [`product-specs`](schemas/product-specs.yaml) | 0.4.0 | `Capability`, `Requirement`, `Flow`, `Change`, `Artifact`, `TaskGroup`, `Task`, `Release`, `TestSuite` | what the product must do — and did it ship, and is it verified |
+| [`product-specs`](schemas/product-specs.yaml) | 0.6.0 | `Capability`, `Requirement`, `Flow`, `Change`, `Artifact`, `TaskGroup`, `Task`, `Release`, `TestSuite` | what the product must do — and did it ship, and is it verified |
 | [`dev-patterns`](schemas/dev-patterns.yaml) | 1.1.0 | `DevPattern`, `DevRule` | how the server-side code is written |
 | [`ui-patterns`](schemas/ui-patterns.yaml) | 2.0.0 | `UIPattern`, `UIComponentPattern`, `UIRule` | how the web UI is built, including the gateway component pattern inventory, the brand/theme token layer and the FigCraft component reference |
 | [`ui-components`](schemas/ui-components.yaml) | 0.1.0 | `UIComponent`, `UIVariant` | which design-level components the product screens are built from, and their variant axes |
-| [`app-flows`](schemas/app-flows.yaml) | 0.6.0 | `App`, `Domain`, `Actor`, `Context`, `Action`, `FlowStep`, `ContextComment`, `ContextRequirement` | what the apps look like, screen by screen |
+| [`app-flows`](schemas/app-flows.yaml) | 0.7.0 | `App`, `Domain`, `Actor`, `Context`, `Action`, `FlowStep`, `ContextComment`, `ContextRequirement` | what the apps look like, screen by screen |
 | [`tutorials`](schemas/tutorials.yaml) | 1.0.13 | `Tutorial`, `TutorialStep` | how a reader is walked through it |
 | [`product-wiki`](schemas/product-wiki.yaml) | 0.1.1 | `WikiPage` | where to start reading |
 
@@ -96,10 +96,12 @@ A capability owns requirements; a requirement is demonstrated by flows of kind
   screenshots** (`capture_plan`), so a step cannot be reordered on the page while
   the capture still films the old flow.
 - **There is one narrative type.** `Flow` lives in `product-specs` and carries
-  both roles through `kind`: an OpenSpec acceptance scenario (`acceptance`) and a
-  path through screens (`journey`). `app-flows` supplies the screens, steps and
-  actions a journey walks through, and declares only the edges that point at
-  `Flow`. A reader never has to ask which vocabulary a path belongs to.
+  three roles through `kind`: an OpenSpec acceptance scenario (`acceptance`), a
+  path through screens (`journey`), and a path through a non-UI surface
+  (`system` — HTTP API, MCP tool, CLI command, agent run, pipeline or job).
+  `app-flows` supplies the screens, steps and actions a journey walks through,
+  and declares only the edges that point at `Flow`. A reader never has to ask
+  which vocabulary a path belongs to.
 
 ---
 
@@ -112,6 +114,7 @@ Product-spec artifacts map onto graph objects like this:
 | a capability spec | `Capability` (durable, cumulative) | `active` / `deprecated` |
 | a requirement line | `Requirement` (owned by a capability) | `proposed → active → deprecated` |
 | a `#### Scenario` | `Flow` (kind: `acceptance`, owned by a requirement) | — |
+| a non-UI path (API, MCP, CLI, agent, job) | `Flow` (kind: `system`, owned by a capability via `belongs_to_capability`, with `entrypoint_kind` / `entrypoint`) | — |
 | a change directory | `Change` + its `Artifact`s | `draft → active → implemented → archived` |
 | `tasks.md` checklist | `TaskGroup` → `Task` | `done` flag |
 | "shipped" | `Release` | timeline spine |
@@ -131,11 +134,14 @@ TaskGroup ──contains_task──► Task ──addresses──► Requirement
                                                                               FlowStep
 ```
 
-A flow is one type with two roles (`kind`): `acceptance` is the OpenSpec
+A flow is one type with three roles (`kind`): `acceptance` is the OpenSpec
 scenario above, `journey` is a path through product screens, whose `FlowStep`s,
-`Context`s and `Action`s come from `app-flows`. The graph does not carry two
-types for the same idea, and a requirement's demonstration is read the same way
-whether it is prose or a screen path.
+`Context`s and `Action`s come from `app-flows`, and `system` is a path through a
+non-UI surface (API, MCP, CLI, agent, pipeline or job) that hangs off its
+capability via `belongs_to_capability` and names its trigger with
+`entrypoint_kind` and `entrypoint`. The graph does not carry two types for the
+same idea, and a requirement's demonstration is read the same way whether it is
+prose or a screen path.
 
 **The loop: author → implement → deliver → verify → archive.**
 

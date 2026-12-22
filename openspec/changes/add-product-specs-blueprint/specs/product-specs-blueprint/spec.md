@@ -15,7 +15,9 @@ The blueprint SHALL install a schema pack named `product-specs` declaring these
 object types: `Capability`, `Requirement`, `Flow`, `Change`, `Artifact`,
 `TaskGroup`, `Task`, `Release`, and `TestSuite`. `Flow` is the one narrative
 type: `kind: acceptance` is an OpenSpec scenario, `kind: journey` is a path
-through product screens.
+through product screens, and `kind: system` is a path through a non-UI surface
+(API, MCP, CLI, agent, pipeline or job) with `entrypoint_kind` / `entrypoint`
+and a `belongs_to_capability` edge to its capability.
 
 #### Scenario: Pack validates
 - **WHEN** a user runs `memory blueprints validate` against this blueprint
@@ -28,11 +30,12 @@ through product screens.
 ### Requirement: Pack declares the relationship contract
 
 The pack SHALL declare the relationship types `has_requirement`,
-`demonstrated_by`, `demonstrates`, `belongs_to`, `belongs_to_app`, `executed_by`,
-`has_step`, `variant_of`, `depends_on`, `proposes_change`, `has_artifact`,
-`has_task_group`, `contains_task`, `addresses`, `delivered_in`, and
-`verified_by`. Every relationship source and target type SHALL name an object
-type declared by this pack or by another pack in the same bundle.
+`demonstrated_by`, `demonstrates`, `belongs_to`, `belongs_to_app`,
+`belongs_to_capability`, `has_flow`, `executed_by`, `has_step`, `variant_of`,
+`depends_on`, `proposes_change`, `has_artifact`, `has_task_group`,
+`contains_task`, `addresses`, `delivered_in`, and `verified_by`. Every
+relationship source and target type SHALL name an object type declared by this
+pack or by another pack in the same bundle.
 
 #### Scenario: Relationship endpoints resolve
 - **WHEN** validation runs
