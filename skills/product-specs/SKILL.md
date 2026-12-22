@@ -3,7 +3,7 @@ name: product-specs
 description: Author, deliver, and verify product specs in the Memory knowledge graph using the product-specs schema — Capability, Requirement, Flow, Change, Artifact, TaskGroup, Task, Release, TestSuite — instead of keeping openspec/ files in the repo. Use when creating or revising a spec change, listing capabilities or requirements, marking a feature delivered in a release, linking verification, or tracing task→requirement coverage.
 metadata:
   author: emergent
-  version: "0.2"
+  version: "0.3"
 ---
 
 Operate product specs as knowledge-graph objects. Specs live in the graph, not
@@ -33,7 +33,7 @@ graph writes (`memory graph` or the MCP graph tools).
 |---|---|---|
 | `Capability` | `Authentication` | durable, cumulative spec domain |
 | `Requirement` | `Expired tokens are rejected` | a behavioural requirement of a capability |
-| `Flow` | `Expired cookie is refused` | a given/when/then path; `kind: acceptance` demonstrates a requirement, `kind: journey` walks screens |
+| `Flow` | `Expired cookie is refused` | a given/when/then path; `kind: acceptance` demonstrates a requirement, `kind: journey` walks screens, `kind: system` walks an API/MCP/CLI/agent/job path |
 | `Change` | `Keyless object identity` | a proposed change (authoring/delivery unit) |
 | `Artifact` | `Keyless object identity — proposal` | a change's proposal or design markdown |
 | `TaskGroup` | `1. Schema` | a numbered section of the task list |
@@ -49,6 +49,7 @@ graph writes (`memory graph` or the MCP graph tools).
 | `demonstrated_by` | Requirement → Flow (kind: acceptance) |
 | `demonstrates` | Flow → Requirement (the inverse) |
 | `belongs_to`, `belongs_to_app` | Flow → Domain, App (kind: journey) |
+| `belongs_to_capability` / `has_flow` | Flow → Capability (kind: system) |
 | `executed_by` | Flow → Actor |
 | `has_step` | Flow → FlowStep (app-flows owns the step) |
 | `depends_on` | Capability → Capability |

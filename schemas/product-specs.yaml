@@ -6,14 +6,17 @@
 # them, releases anchor delivery, and test suites verify independently
 # of delivery.
 #
-# A Flow is the one narrative type in this vocabulary, and it carries both
-# roles the model needs. An OpenSpec `#### Scenario:` is a Flow of kind
+# A Flow is the one narrative type in this vocabulary, and it carries every
+# narrative role the model needs. An OpenSpec `#### Scenario:` is a Flow of kind
 # `acceptance` — the WHEN/THEN example that demonstrates a requirement. A path
 # through screens is a Flow of kind `journey`, whose FlowSteps, Contexts and
-# Actions are declared by the app-flows pack. One type, two roles: the `kind`
-# property is the distinction, so a reader never has to ask which vocabulary a
-# path belongs to. `Scenario` used to be a separate type here; it was retired
-# when it and app-flows' Flow were found to be the same concept with two names.
+# Actions are declared by the app-flows pack. A path through a non-UI surface
+# (API, MCP, CLI, agent, pipeline or job) is a Flow of kind `system`, hanging
+# off its capability through belongs_to_capability and naming its trigger with
+# entrypoint_kind/entrypoint. One type, three roles: the `kind` property is the
+# distinction, so a reader never has to ask which vocabulary a path belongs to.
+# `Scenario` used to be a separate type here; it was retired when it and
+# app-flows' Flow were found to be the same concept with two names.
 #
 # Presentation keys (ui.icon/ui.color per type, title/widget/enum
 # per property, items for arrays) are read by the web UI and the
@@ -30,7 +33,7 @@
 # existing entities — keyed by TYPE NAME — survive untouched. Keep every
 # pre-existing property declared, or the new version stops declaring it.
 name: product-specs
-version: "0.5.0"
+version: "0.6.0"
 description: >
   Product-spec schema for the Memory knowledge graph. Models an OpenSpec-style
   spec workflow — capabilities, requirements, flows, changes, artifacts, task
@@ -39,9 +42,10 @@ description: >
   files while keeping a queryable product timeline.
 
   A Flow carries the narrative half of a requirement either way it is told: an
-  OpenSpec acceptance scenario (kind: acceptance) and a path through product
-  screens (kind: journey). The two were separate types — Scenario here, Flow in
-  app-flows — until they were consolidated into this one.
+  OpenSpec acceptance scenario (kind: acceptance), a path through product
+  screens (kind: journey), or a path through a non-UI surface — API, MCP, CLI,
+  agent, pipeline or job (kind: system). These were separate types — Scenario
+  here, Flow in app-flows — until they were consolidated into this one.
 
 author: mkucharz
 license: MIT
@@ -79,6 +83,20 @@ objectTypeSchemas:
         type: string
         enum: [active, deprecated]
         description: Lifecycle state — active while the product still behaves this way.
+      source_paths:
+        title: Source anchors
+        type: array
+        items:
+          type: string
+        description: Repository paths the capability's spec was imported from.
+      verified_sha:
+        title: Verified sha
+        type: string
+        description: Commit whose spec files the imported objects were read from.
+      verified_at:
+        title: Verified at
+        type: string
+        description: ISO-8601 date the source paths were verified.
 
   - name: Requirement
     label: Requirement
@@ -122,14 +140,32 @@ objectTypeSchemas:
       strength:
         title: Strength
         type: string
-        enum: [SHALL, SHOULD, MAY]
+        enum: [SHALL, SHOULD, MAY, MUST]
         description: Normative keyword, mirrored from the statement for filtering.
       text:
         title: Requirement text
         type: string
         format: markdown
         widget: textarea
-        description: The requirement statement, including its normative keyword (SHALL/SHOULD/MAY).
+        description: The requirement statement, including its normative keyword (SHALL/SHOULD/MAY/MUST).
+      order:
+        title: Order
+        type: number
+        description: Position within the capability's spec, as written.
+      source_paths:
+        title: Source anchors
+        type: array
+        items:
+          type: string
+        description: Repository paths the requirement was imported from.
+      verified_sha:
+        title: Verified sha
+        type: string
+        description: Commit whose spec file the requirement was read from.
+      verified_at:
+        title: Verified at
+        type: string
+        description: ISO-8601 date the source path was verified.
 
   - name: Flow
     label: Flow
@@ -137,7 +173,7 @@ objectTypeSchemas:
       icon: git-branch
       color: "#DB2777"
     description: >
-      One narrative path, expressed as given/when/then. A flow plays one of two
+      One narrative path, expressed as given/when/then. A flow plays one of three
       roles, named by `kind`.
 
       acceptance — the `#### Scenario:` block that demonstrates a requirement,
@@ -148,12 +184,18 @@ objectTypeSchemas:
       FlowSteps, Contexts and Actions are declared by the app-flows pack, and it
       hangs off the app through belongs_to_app.
 
+      system — a path through a non-UI surface (HTTP API, MCP tool, CLI command,
+      agent run, pipeline or job). It hangs off its capability through
+      belongs_to_capability and names its trigger through entrypoint_kind and
+      entrypoint; it carries no screens.
+
       A flow is always linear: a branch is a second flow joined to the first with
       variant_of, never a conditional inside one.
 
       Relationships:
         - demonstrated_by ← Requirement: the acceptance role
         - belongs_to_app → App, belongs_to → Domain: the journey role
+        - belongs_to_capability → Capability: the system role
         - executed_by → Actor
         - has_step → FlowStep
         - variant_of → Flow
@@ -167,11 +209,26 @@ objectTypeSchemas:
       kind:
         title: Kind
         type: string
-        enum: [journey, acceptance]
+        enum: [journey, acceptance, system]
         default: journey
         description: >
-          Role: acceptance (the WHEN/THEN example demonstrating a requirement) or
-          journey (a path through screens). Set when the flow is written.
+          Role: acceptance (the WHEN/THEN example demonstrating a requirement),
+          journey (a path through screens) or system (a path through a non-UI
+          surface — API, MCP, CLI, agent, pipeline or job). Set when the flow is
+          written.
+      entrypoint_kind:
+        title: Entrypoint kind
+        type: string
+        enum: [http, grpc, cli, mcp, agent, job, event, ui, other]
+        description: >
+          Surface a system flow is invoked through. Only meaningful for
+          kind: system; journeys and acceptance flows leave it unset.
+      entrypoint:
+        title: Entrypoint
+        type: string
+        description: >
+          Concrete trigger for a system flow (e.g. `POST /api/v1/documents`,
+          `memory docs list`, MCP tool `memory_graph_search`, a job name).
       title:
         type: string
         description: "Human-readable title. E.g. Send the first message, Pick an agent"
@@ -505,6 +562,20 @@ relationshipTypeSchemas:
     sourceType: Flow
     targetType: App
     inverseType: has_member
+  - name: belongs_to_capability
+    label: Belongs to capability
+    description: >
+      A system flow belongs to the capability whose behaviour it walks through.
+      Acceptance flows link through Requirement.demonstrated_by instead.
+    sourceType: Flow
+    targetType: Capability
+    inverseType: has_flow
+  - name: has_flow
+    label: Has flow
+    description: Inverse of belongs_to_capability — a capability owns system flows.
+    sourceType: Capability
+    targetType: Flow
+    inverseType: belongs_to_capability
   - name: executed_by
     label: Executed by
     description: A flow is executed by an actor.
