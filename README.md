@@ -1,7 +1,7 @@
 # memory-coding-blueprint
 
 The knowledge-graph model behind the `memory_coding` project, as one
-[Emergent](https://emergent.company) blueprint: **seven schema packs** plus the
+[Emergent](https://emergent.company) blueprint: **eight schema packs** plus the
 `product-specs` authoring skill.
 
 The goal: keep the product's model — its specs, its code patterns, its UI
@@ -49,6 +49,7 @@ Blueprints page, is enough for everything else.
 | [`ui-patterns`](schemas/ui-patterns.yaml) | 2.0.0 | `UIPattern`, `UIComponentPattern`, `UIRule` | how the web UI is built, including the gateway component pattern inventory, the brand/theme token layer and the FigCraft component reference |
 | [`ui-components`](schemas/ui-components.yaml) | 0.1.0 | `UIComponent`, `UIVariant` | which design-level components the product screens are built from, and their variant axes |
 | [`app-flows`](schemas/app-flows.yaml) | 0.7.0 | `App`, `Domain`, `Actor`, `Context`, `Action`, `FlowStep`, `ContextComment`, `ContextRequirement` | what the apps look like, screen by screen |
+| [`eng-guide`](schemas/eng-guide.yaml) | 0.1.0 | `GuidePattern`, `GuideRule`, `GuideGate` | how work is done across every surface — workflow phases, tech recipes, cross-cutting rules and the shared gates, keyed to `App` |
 | [`tutorials`](schemas/tutorials.yaml) | 1.0.13 | `Tutorial`, `TutorialStep` | how a reader is walked through it |
 | [`product-wiki`](schemas/product-wiki.yaml) | 0.1.1 | `WikiPage` | where to start reading |
 
@@ -87,7 +88,9 @@ A capability owns requirements; a requirement is demonstrated by flows of kind
   `wiki_links_capability`, …). The canonical text stays in the object it links,
   so a page cannot drift from the graph it describes.
 - **`app-flows` says what the apps are**, `dev-patterns` says how they are
-  built, `ui-patterns` says how the interface is assembled, and `ui-components`
+  built, `ui-patterns` says how the interface is assembled, `eng-guide` is the
+  cross-surface guide (workflow phases and per-surface recipes, process rules
+  and shared gates linked many-to-many to `App`), and `ui-components`
   says which design-level UI components a screen is built from (one
   `UIComponent` per platform element; `UIVariant` axes are shared with
   `ui-patterns`' `UIComponentPattern`). A wiki page can

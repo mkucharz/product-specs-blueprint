@@ -1,0 +1,318 @@
+# eng-guide — the general, cross-surface implementation guide (GuidePattern,
+# GuideRule, GuideGate), connected to App.
+#
+# One of eight packs in the `memory-coding` blueprint. This pack carries the
+# guidance that is NOT specific to one feature, one stack or one surface:
+# workflow phases, per-surface tech recipes, rules that apply across apps, and
+# the shared verification commands (gates) they are enforced by. App is declared
+# by `app-flows`; the guide objects link to it so an agent can ask "what applies
+# to app-web / phase verify?" without duplicating a rule per surface.
+#
+# It complements rather than replaces `dev-patterns` and `ui-patterns`: a rule
+# that already has a home in those packs stays there. GuideRule is for the
+# cross-cutting rules that had no home before (worktrees, branches, PR review
+# and merge, docs placement, schema-pack changes, cross-surface process).
+# Edges are many-to-many and free-form: one rule may govern many patterns, apply
+# to many apps and be enforced by many gates.
+#
+# The catalogue lives in the graph, not in this repository: write entities
+# through the Memory MCP and read them with scripts/guide-brief.py in
+# emergent.memory.infra. There is no snapshot and no seed data, by design.
+#
+# Install the bundle rather than this file alone:
+#
+#   memory blueprints install https://github.com/mkucharz/product-specs-blueprint
+#   memory blueprints install . --upgrade     # after editing any pack here
+#   memory blueprints validate .              # offline, no API calls
+#
+# Schemas are immutable: a change here is a new pack version (a new schema id on
+# install), and `--upgrade` replaces this pack's assigned types in place while
+# existing entities — keyed by TYPE NAME — survive untouched. Keep every
+# pre-existing property declared, or the new version stops declaring it.
+name: eng-guide
+version: "0.1.0"
+description: >
+  The general, cross-surface engineering guide as a graph: workflow patterns and
+  per-surface tech recipes (GuidePattern), the cross-cutting rules that govern
+  how work is done (GuideRule), and the shared verification commands that
+  enforce them (GuideGate). Linked many-to-many to App so one rule is written
+  once and applies wherever it holds. Complements dev-patterns and ui-patterns;
+  it does not restate their feature code recipes.
+
+author: mkucharz
+license: MIT
+repositoryUrl: https://github.com/mkucharz/product-specs-blueprint
+
+objectTypeSchemas:
+
+  - name: GuidePattern
+    label: Guide Pattern
+    description: >
+      A reusable way of doing a piece of work — either a phase of the delivery
+      loop (orient, design, implement, verify, review, deliver, maintain) or a
+      tech recipe for one surface (iOS/Swift, web UI, server, connectors, CLI,
+      SDKs, e2e, docs). Carries what to do, an ordered checklist, the contract
+      the result must satisfy, and how to verify it. A pattern composes the
+      surface's own rules instead of restating them.
+    properties:
+      pattern_id:
+        title: Pattern id
+        type: string
+        description: Stable id. E.g. workflow.orient, ios.feature, connector.change
+      name:
+        title: Name
+        type: string
+        description: Human-readable name. E.g. Orient in an isolated worktree
+      kind:
+        title: Kind
+        type: string
+        enum: [workflow, tech]
+        description: >
+          workflow — a phase of the delivery loop. tech — how a change is made
+          and verified on a particular surface or technology.
+      phase:
+        title: Phase
+        type: string
+        enum: [orient, design, implement, verify, review, deliver, maintain]
+        description: >
+          Where the pattern lands in the delivery loop. A tech recipe is usually
+          `implement` or `verify`.
+      when_to_use:
+        title: When to use
+        type: string
+        widget: textarea
+        description: The situation that calls for this pattern.
+      avoid_when:
+        title: Avoid when
+        type: string
+        widget: textarea
+        description: When to pick a different pattern or skip this step.
+      instruction:
+        title: Instruction
+        type: string
+        widget: textarea
+        description: Imperative guidance an agent follows verbatim, in the graph's voice.
+      steps:
+        title: Steps
+        type: array
+        items:
+          type: string
+        description: Ordered checklist of actions for this pattern.
+      contract:
+        title: Contract
+        type: array
+        items:
+          type: string
+        description: >
+          Checkable outcomes — one testable statement per entry, not an
+          aspiration. If it cannot be checked, it belongs in `instruction`.
+      verify:
+        title: Verify
+        type: array
+        items:
+          type: string
+        description: >
+          Commands or gates that prove the pattern was followed. Prefer naming a
+          GuideGate over restating a command; a pattern with none says so.
+      source_path:
+        title: Source path
+        type: string
+        description: Doc, spec or guide this pattern is drawn from.
+      status:
+        title: Status
+        type: string
+        enum: [active, deprecated]
+        description: active while the product still works this way.
+      verified_at:
+        title: Verified at
+        type: string
+        description: ISO date the guidance was last checked against the repository.
+    labels:
+      - "pattern"
+      - "workflow"
+      - "recipe"
+      - "checklist"
+    ui:
+      icon: "map"
+      color: "#0891B2"
+
+  - name: GuideRule
+    label: Guide Rule
+    description: >
+      A cross-cutting rule about how work is done in the Memory project —
+      worktrees, branch and PR gates, verification, review, docs placement,
+      schema-pack changes, release and security process. It applies to one or
+      more Apps through `guide_rule_applies_to_app`, is enforced by one or more
+      Gates through `guide_rule_enforced_by_gate`, and may relate freely to other
+      rules. A rule already owned by `dev-patterns` or `ui-patterns` stays
+      there; this type is for the rules that had no home.
+    properties:
+      rule_id:
+        title: Rule id
+        type: string
+        description: Stable id. E.g. workflow.worktree, pr.gate-merge, docs.placement
+      name:
+        title: Name
+        type: string
+        description: Human-readable name. E.g. Every lane works in an isolated worktree
+      category:
+        title: Category
+        type: string
+        enum:
+          - workflow
+          - repository
+          - branch-pr
+          - review-merge
+          - testing
+          - verification
+          - docs
+          - schema
+          - release
+          - security
+          - tooling
+        description: The family of rule this belongs to.
+      statement:
+        title: Statement
+        type: string
+        widget: textarea
+        description: The rule, in one sentence.
+      rationale:
+        title: Rationale
+        type: string
+        widget: textarea
+        description: Why the rule exists — the failure it prevents.
+      strength:
+        title: Strength
+        type: string
+        enum: [MUST, SHOULD, MAY]
+        description: >
+          RFC-2119 strength. A MUST without an enforced gate or a named review
+          contract is a review-only rule; say so in the rationale.
+      source_path:
+        title: Source path
+        type: string
+        description: Doc or spec section this rule is drawn from.
+      status:
+        title: Status
+        type: string
+        enum: [active, superseded]
+        description: active while the rule holds.
+      verified_at:
+        title: Verified at
+        type: string
+        description: ISO date the rule was last checked against the repository.
+    labels:
+      - "rule"
+      - "process"
+      - "constraint"
+    ui:
+      icon: "shield-check"
+      color: "#F97316"
+
+  - name: GuideGate
+    label: Guide Gate
+    description: >
+      A shared verification command that proves a rule or pattern was followed —
+      a task target, preflight script, test suite, linter, CI job or review
+      contract. Defined once and referenced by many rules so the command lives in
+      one place and the brief can print it next to every rule it enforces.
+    properties:
+      gate_id:
+        title: Gate id
+        type: string
+        description: Stable id. E.g. gate.preflight, gate.task-lint
+      name:
+        title: Name
+        type: string
+        description: Human-readable name. E.g. Preflight guards
+      kind:
+        title: Kind
+        type: string
+        enum: [task, script, test, lint, ci, review, graph]
+        description: What kind of instrument enforces the gate.
+      stage:
+        title: Stage
+        type: string
+        enum: [iterate, pre-pr, ci, release, audit]
+        description: When the gate is expected to run.
+      command:
+        title: Command
+        type: string
+        widget: textarea
+        description: The exact command to run, including any directory qualifier.
+      cwd:
+        title: Working directory
+        type: string
+        description: Where the command runs — product worktree root, apps/web-ui, rig checkout, etc.
+      description:
+        title: Description
+        type: string
+        widget: textarea
+        description: What the gate checks and what a failure means.
+      expected:
+        title: Expected result
+        type: string
+        widget: textarea
+        description: What a pass looks like and what to quote in the PR body.
+      required:
+        title: Required
+        type: boolean
+        description: True when the gate is a required CI context or blocks a merge.
+      source_path:
+        title: Source path
+        type: string
+        description: Workflow, Taskfile or script that defines the gate.
+      status:
+        title: Status
+        type: string
+        enum: [active, deprecated]
+        description: active while the gate exists.
+      verified_at:
+        title: Verified at
+        type: string
+        description: ISO date the command was last verified.
+    labels:
+      - "gate"
+      - "verification"
+      - "command"
+    ui:
+      icon: "check-circle"
+      color: "#059669"
+
+relationshipTypeSchemas:
+
+  - name: guide_pattern_applies_to_app
+    label: Guide Pattern applies to App
+    description: A guide pattern (workflow phase or tech recipe) applies to this application surface.
+    sourceType: GuidePattern
+    targetType: App
+
+  - name: guide_rule_applies_to_app
+    label: Guide Rule applies to App
+    description: A general rule holds for this application surface.
+    sourceType: GuideRule
+    targetType: App
+
+  - name: guide_gate_applies_to_app
+    label: Guide Gate applies to App
+    description: A shared verification gate covers this application surface.
+    sourceType: GuideGate
+    targetType: App
+
+  - name: guide_pattern_governed_by
+    label: Guide Pattern governed by Rule
+    description: A guide pattern is constrained by a cross-cutting general rule.
+    sourceType: GuidePattern
+    targetType: GuideRule
+
+  - name: guide_rule_enforced_by_gate
+    label: Guide Rule enforced by Gate
+    description: A gate is the instrument that makes a rule checkable rather than advisory.
+    sourceType: GuideRule
+    targetType: GuideGate
+
+  - name: guide_rule_related_to
+    label: Guide Rule related to Rule
+    description: Free-form association between rules that should be read or applied together.
+    sourceType: GuideRule
+    targetType: GuideRule
